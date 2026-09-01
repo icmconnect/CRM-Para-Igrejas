@@ -23,6 +23,34 @@ async function startServer() {
   // Mount the modular OCR Router
   app.use('/api/gemini/ocr', ocrRouter);
 
+  // SEO: robots.txt and sitemap.xml
+  app.get('/robots.txt', (req, res) => {
+    res.type('text/plain');
+    res.send(`User-agent: *
+Allow: /
+
+Sitemap: https://portaldafe.com/sitemap.xml`);
+  });
+
+  app.get('/sitemap.xml', (req, res) => {
+    res.type('application/xml');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://portaldafe.com/</loc>
+    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://portaldafe.com/login</loc>
+    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+</urlset>`);
+  });
+
   // Vite middleware for development
   const isProd = process.env.NODE_ENV === 'production';
   const distPath = __dirname.endsWith("dist") ? __dirname : path.join(__dirname, "dist");
