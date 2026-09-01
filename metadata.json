@@ -1,0 +1,8 @@
+{
+  "name": "Portal da Fé — Gestão e Conexão para Igrejas",
+  "description": "ERP para gestão financeira, membros e auditoria de Igrejas e Congregações.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

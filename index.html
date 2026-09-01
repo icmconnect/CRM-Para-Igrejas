@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Portal da Fé - Gestão Profissional para Igrejas</title>
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" type="image/png" href="/logo_clean.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#1e3a8a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Portal da Fé" />
+    <link rel="apple-touch-icon" href="/logo_clean.png" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      // Unregister service workers if they are causing issues with 404 caching
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for (let registration of registrations) {
+            registration.unregister();
+          }
+        });
+      }
+
+      // Keep-alive heartbeat to prevent container sleep
+      setInterval(() => {
+        fetch('/api/heartbeat')
+          .then(r => r.json())
+          .then(d => console.log('Heartbeat:', d.status))
+          .catch(e => console.warn('Heartbeat check silent fallback'));
+      }, 60 * 1000); // Every 1 minute
+    </script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
