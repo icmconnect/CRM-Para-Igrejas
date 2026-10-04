@@ -7,7 +7,7 @@ import { useData } from '../contexts/DataContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useUser } from '../contexts/UserContext';
 import { Membro } from '../types';
-import { Plus, Search, Edit2, UserCheck, UserX, Briefcase, Trash2, ChevronDown, Upload, Download, FileSpreadsheet, UserPlus, Share2, Copy, Check, Send, MessageCircle, X } from 'lucide-react';
+import { Plus, Search, Edit2, UserCheck, UserX, Briefcase, Trash2, ChevronDown, Upload, Download, FileSpreadsheet, UserPlus, Share2, Copy, Check, Send, MessageCircle, X, Users } from 'lucide-react';
 import * as XLSX from 'xlsx';
 
 export default function Membros() {
