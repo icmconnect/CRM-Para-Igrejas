@@ -1,5 +1,5 @@
 /**
- * Validadores de dados para o Portal da Fé
+ * Validadores de dados para o ICM Connect
  */
 
 export interface ValidacaoResultado {

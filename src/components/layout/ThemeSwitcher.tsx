@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Palette, Check } from 'lucide-react';
-import { useTheme, Theme } from '../contexts/ThemeContext';
+import { useTheme, Theme } from '../../contexts/ThemeContext';
 
 export default function ThemeSwitcher() {
   const { theme, setTheme, isDark } = useTheme();
@@ -8,9 +8,9 @@ export default function ThemeSwitcher() {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const themes: { id: Theme; label: string; icon: string }[] = [
-    { id: 'azul-celestial', label: 'Azul Celestial', icon: '🟦' },
-    { id: 'vinho-tradicional', label: 'Vinho Tradicional', icon: '🍷' },
-    { id: 'verde-esperanca', label: 'Verde Esperança', icon: '🟩' },
+    { id: 'azul', label: 'Azul Celestial', icon: '🟦' },
+    { id: 'vinho', label: 'Vinho Tradicional', icon: '🍷' },
+    { id: 'verde', label: 'Verde Esperança', icon: '🟩' },
     { id: 'dark', label: 'Modo Escuro', icon: '🌙' },
   ];
 

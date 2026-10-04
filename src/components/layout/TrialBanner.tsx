@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../../contexts/AuthContext';
 import { doc, updateDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../../config/firebase';
 import { Clock, Sparkles, AlertTriangle, CheckCircle2, CreditCard, ShieldCheck, X } from 'lucide-react';
-import Modal from './Modal';
-import PlanosCards from './PlanosCards';
+import Modal from '../ui/Modal';
+import PlanosCards from '../features/PlanosCards';
 
 export default function TrialBanner() {
   const { igreja, userRole, refreshIgreja } = useAuth();

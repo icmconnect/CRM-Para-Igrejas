@@ -1,14 +1,14 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { LayoutDashboard, Users, DollarSign, LogOut, Download, Calendar, FileText, Shield, Bell, Moon, Sun } from 'lucide-react';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
-import { db, auth } from '../firebase';
+import { db, auth } from '../../config/firebase';
 import { signOut } from 'firebase/auth';
 import { useEffect, useState, useRef } from 'react';
-import { Logo } from './Logo';
+import { Logo } from '../ui/Logo';
 import ThemeSwitcher from './ThemeSwitcher';
-import { useData } from '../contexts/DataContext';
-import { useAuth } from '../contexts/AuthContext';
-import { useTheme } from '../contexts/ThemeContext';
+import { useData } from '../../contexts/DataContext';
+import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../../contexts/ThemeContext';
 import TrialBanner from './TrialBanner';
 
 function NotificationsDropdown() {
@@ -137,7 +137,7 @@ export default function Layout() {
   useEffect(() => {
     async function buscarNomeIgreja() {
       if (userRole?.role === 'MASTER' || userRole?.email === 'gustavomacedo.consultor@gmail.com') {
-        setNomeIgreja('Portal da Fé');
+        setNomeIgreja('ICM Connect');
         return;
       }
       

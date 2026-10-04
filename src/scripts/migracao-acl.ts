@@ -7,7 +7,7 @@ import {
   updateDoc,
   Timestamp
 } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../config/firebase';
 
 /**
  * Função de migração segura para preparar o banco de dados Firestore para o suporte de ACL (Access Control Lists).

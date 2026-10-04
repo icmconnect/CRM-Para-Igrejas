@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, useEffect, ReactNode, useMemo } from 'react';
 import { collection, onSnapshot, query, orderBy, where } from 'firebase/firestore';
-import { db, auth } from '../firebase';
+import { db, auth } from '../config/firebase';
 import { Membro, Financeiro, Evento, ItemNecessidade, AuditLog } from '../types';
 import { useAuth } from './AuthContext';
 

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { doc, getDoc } from 'firebase/firestore';
-import { db, auth } from '../firebase';
+import { db, auth } from '../config/firebase';
 import { CheckCircle2, Users, Landmark, Calendar, Share2, Compass, AlertCircle, ArrowRight } from 'lucide-react';
 
 interface Igreja {
@@ -67,7 +67,7 @@ export default function BoasVindas() {
             A Paz, {igreja?.admin_nome || 'Pastor'}!
           </h1>
           <p className="text-slate-500 text-sm sm:text-lg mt-3 max-w-xl mx-auto leading-relaxed">
-            Sua igreja já possui uma infraestrutura digital segura no <strong className="text-slate-800">Portal da Fé</strong>.
+            Sua igreja já possui uma infraestrutura digital segura no <strong className="text-slate-800">ICM Connect</strong>.
           </p>
 
           {igreja && (

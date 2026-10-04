@@ -1,5 +1,5 @@
 import { collection, addDoc } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../config/firebase';
 
 /**
  * Função para gerar dados de demonstração (membros, financeiro e eventos)

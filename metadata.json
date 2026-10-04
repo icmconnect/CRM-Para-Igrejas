@@ -1,6 +1,6 @@
 {
-  "name": "Portal da Fé — Gestão e Conexão para Igrejas",
-  "description": "ERP para gestão financeira, membros e auditoria de Igrejas e Congregações.",
+  "name": "ICM Connect — Gestão Ministerial para Igrejas",
+  "description": "Sistema completo de gestão eclesiástica: controle de membros, dízimos, ofertas, eventos e comunicação ministerial.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

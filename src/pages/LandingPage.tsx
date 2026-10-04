@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import PlanosCards from '../components/PlanosCards';
-import { Logo } from '../components/Logo';
+import PlanosCards from '../components/features/PlanosCards';
+import { Logo } from '../components/ui/Logo';
 import { 
   Shield, Sparkles, Phone, MessageSquare, Menu, X, Check, Globe, HelpCircle, 
   ChevronDown, ChevronUp, BarChart3, Users, Calendar, Brain, Smartphone, Landmark,
@@ -81,7 +81,7 @@ export default function LandingPage() {
             </Link>
             <button
               onClick={() => navigate('/cadastro')}
-              className="bg-[#0F172A] hover:bg-slate-800 text-white font-bold text-xs tracking-wider uppercase py-3 px-6 rounded-2xl transition-all shadow-md"
+              className="bg-accent-500 hover:bg-accent-600 text-white font-bold text-xs tracking-wider uppercase py-4 px-6 rounded-2xl transition-all shadow-md"
             >
               Experimentar Grátis
             </button>
@@ -98,7 +98,7 @@ export default function LandingPage() {
 
         {/* Mobile Nav Dropdown */}
         {mobileMenuOpen && (
-          <div className="md:hidden bg-white border-b border-slate-100 px-4 py-6 space-y-4 animate-in slide-in-from-top-4">
+          <div className="md:hidden fixed inset-0 z-50 bg-white/95 backdrop-blur-md px-4 py-24 space-y-6 animate-in fade-in duration-300">
             <a 
               href="#funcionalidades"
               onClick={() => setMobileMenuOpen(false)}
@@ -147,7 +147,7 @@ export default function LandingPage() {
                   setMobileMenuOpen(false);
                   navigate('/cadastro');
                 }}
-                className="w-full bg-primary-600 text-white font-bold text-xs py-3.5 rounded-xl uppercase tracking-wider text-center"
+                className="w-full bg-accent-500 hover:bg-accent-600 text-white font-bold text-xs py-4 rounded-xl uppercase tracking-wider text-center"
               >
                 Criar Minha Conta Grátis
               </button>
@@ -157,17 +157,16 @@ export default function LandingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="relative overflow-hidden py-16 sm:py-24 lg:py-32">
+      <section className="relative overflow-hidden py-24 sm:py-32">
         {/* Adorno de fundo */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary-100/30 rounded-full blur-3xl pointer-events-none -z-10" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
-          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase bg-primary-100 text-primary-700 border border-[#FCD34D]/40 mb-6 shadow-sm">
-            <Sparkles size={12} />
-            Plataforma 100% Brasileira e Profissional
+          <span className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full text-[10px] font-black tracking-widest uppercase bg-primary-100 text-primary-700 border border-[#C59B4B]/30 mb-6 shadow-sm">
+            Desenvolvido para Igrejas e Ministérios
           </span>
 
-          <h2 className="text-4xl sm:text-6xl font-serif font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight">
+          <h2 className="text-3xl sm:text-4xl lg:text-6xl font-serif font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight">
             Gestão Integral, Unificada e Segura para sua <span className="text-primary-600 relative">Igreja</span>
           </h2>
 
@@ -178,14 +177,14 @@ export default function LandingPage() {
           <div className="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               onClick={() => navigate('/cadastro')}
-              className="w-full sm:w-auto bg-primary-600 hover:bg-primary-700 text-white font-bold px-10 py-5 rounded-2xl shadow-xl hover:shadow-[#D97706]/20 transition-all active:scale-[0.98] duration-200 text-xs tracking-widest uppercase flex items-center justify-center gap-2"
+              className="w-full sm:w-auto bg-accent-500 hover:bg-accent-600 text-white font-bold px-10 py-5 rounded-2xl shadow-md transition-all active:scale-[0.98] duration-200 text-xs tracking-widest uppercase flex items-center justify-center gap-2"
             >
               Começar Teste Grátis de 7 Dias
               <ArrowRight size={16} />
             </button>
             
             <a
-              href="https://wa.me/5521999999999" 
+              href="https://wa.me/5514981570008?text=Olá!%20Gostaria%20de%20saber%20mais%20sobre%20o%20ICM%20Connect." 
               target="_blank"
               rel="noreferrer"
               className="w-full sm:w-auto bg-white border border-slate-200 hover:border-emerald-500 text-slate-700 hover:text-emerald-600 font-bold px-8 py-5 rounded-2xl transition-all duration-200 text-xs tracking-widest uppercase flex items-center justify-center gap-2 shadow-sm"
@@ -548,7 +547,7 @@ export default function LandingPage() {
           <div className="pt-4">
             <button
               onClick={() => navigate('/cadastro')}
-              className="bg-primary-600 hover:bg-primary-700 text-white font-bold px-12 py-5 rounded-2xl text-xs tracking-widest uppercase transition-all duration-200 shadow-xl shadow-[#D97706]/10 hover:shadow-[#D97706]/20 active:scale-[0.98]"
+              className="bg-accent-500 hover:bg-accent-600 text-white font-bold px-12 py-5 rounded-2xl text-xs tracking-widest uppercase transition-all duration-200 shadow-md"
             >
               Criar Minha Conta Gratuita
             </button>
@@ -560,7 +559,7 @@ export default function LandingPage() {
       </section>
 
       {/* FOOTER */}
-      <footer className="bg-slate-950 text-slate-400 py-12 border-t border-slate-900 text-xs">
+      <footer className="bg-slate-950 text-slate-400 py-16 pb-24 border-t border-slate-900 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-3">
             <Logo variant="inverted" className="h-16 sm:h-20 w-auto object-contain drop-shadow" />
@@ -569,16 +568,27 @@ export default function LandingPage() {
           <div className="flex flex-wrap justify-center gap-6 text-slate-400 font-bold">
             <a href="#funcionalidades" className="hover:text-primary-600 transition-colors">Funcionalidades</a>
             <a href="#planos" className="hover:text-primary-600 transition-colors">Planos</a>
-            <a href="https://wa.me/5514981570008?text=Ol%C3%A1%21%2520Gostaria%2520de%2520tirar%2520uma%2520d%25C3%25BAvida%2520sobre%2520o%2520Portal%2520da%2520F%25C3%25A9." target="_blank" rel="noreferrer" className="hover:text-emerald-500 transition-colors">Contato</a>
+            <a href="https://wa.me/5514981570008?text=Olá!%20Gostaria%20de%20tirar%20uma%20dúvida%20sobre%20o%20ICM%20Connect." target="_blank" rel="noreferrer" className="hover:text-emerald-500 transition-colors">Contato</a>
             <span className="text-slate-700">|</span>
             <span className="text-[10px] leading-relaxed text-slate-600">WhatsApp Suporte: (14) 98157-0008</span>
           </div>
         </div>
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 pt-8 border-t border-slate-900/60 text-center text-[10px] text-slate-700 font-medium">
-          <p>© 2026 Portal da Fé. Desenvolvido para a preservação estruturada de nossas comunidades cristãs. Amém!</p>
+          <p>© 2026 ICM Connect. Tecnologia e Gestão Ministerial com Excelência. Amém!</p>
         </div>
       </footer>
+
+      {/* Floating WhatsApp Button */}
+      <a
+        href="https://wa.me/5514981570008?text=Olá!%20Gostaria%20de%20saber%20mais%20sobre%20o%20ICM%20Connect."
+        target="_blank"
+        rel="noreferrer"
+        className="fixed bottom-6 right-6 z-50 bg-emerald-600 hover:bg-emerald-700 text-white p-4 rounded-full shadow-2xl transition-all hover:scale-110 flex items-center justify-center ring-4 ring-emerald-500/30"
+        title="Fale conosco no WhatsApp"
+      >
+        <MessageSquare size={24} />
+      </a>
     </div>
   );
 }

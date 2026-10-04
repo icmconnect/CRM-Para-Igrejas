@@ -1,5 +1,5 @@
 import { addDoc as firestoreAddDoc, collection, DocumentData, WithFieldValue } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../config/firebase';
 
 export async function addDoc(colName: string, data: WithFieldValue<DocumentData>) {
   return firestoreAddDoc(collection(db, colName), {

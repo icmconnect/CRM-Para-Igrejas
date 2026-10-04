@@ -1,5 +1,5 @@
 import { getDoc, addDoc, collection, DocumentReference, DocumentSnapshot } from 'firebase/firestore';
-import { db } from '../firebase';
+import { db } from '../config/firebase';
 import { Role, UserRole } from '../types/roles';
 
 /**

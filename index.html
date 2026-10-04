@@ -3,33 +3,94 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>Portal da Fé - Gestão Profissional para Igrejas</title>
+    <title>ICM Connect - Gestão Ministerial para Igrejas</title>
+    <link rel="canonical" href="https://icmconnect.com.br/" />
     <link rel="manifest" href="/manifest.json" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="alternate icon" type="image/png" href="/logo_clean.png" />
+    <link rel="icon" type="image/png" href="/assets/images/favicon.png" />
+    <link rel="apple-touch-icon" href="/assets/images/logo-lp.png" />
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="theme-color" content="#1e3a8a" />
+    <meta name="theme-color" content="#1E3A8A" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Portal da Fé" />
-    <meta name="description" content="Portal da Fé é o sistema de gestão completo para igrejas, paróquias e terreiros. Controle financeiro, dizimistas, eventos, patrimônio e membros em uma plataforma segura." />
-    <meta name="keywords" content="gestão de igrejas, sistema paroquial, controle financeiro igreja, software para igrejas, gestão de membros, dízimos, ofertas, pastoral" />
+    <meta name="apple-mobile-web-app-title" content="ICM Connect" />
+    <meta name="description" content="Sistema completo de gestão eclesiástica: controle de membros, dízimos, ofertas, eventos e comunicação ministerial." />
+    <meta name="keywords" content="gestão de igreja, CRM eclesiástico, controle de dízimos, gestão de membros, software para igreja, pastor, ministério" />
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://portaldafe.com/" />
-    <meta property="og:title" content="Portal da Fé - Gestão Profissional para Igrejas" />
-    <meta property="og:description" content="Portal da Fé é o sistema de gestão completo para igrejas, paróquias e terreiros. Controle financeiro, dizimistas, eventos e muito mais." />
-    <meta property="og:image" content="/logo_clean.png" />
+    <meta property="og:url" content="https://icmconnect.com.br/" />
+    <meta property="og:title" content="ICM Connect - Gestão Ministerial para Igrejas" />
+    <meta property="og:description" content="Sistema completo de gestão eclesiástica: controle de membros, dízimos, ofertas, eventos e comunicação ministerial." />
+    <meta property="og:image" content="https://icmconnect.com.br/assets/images/logo-lp.png" />
 
     <!-- Twitter -->
     <meta property="twitter:card" content="summary_large_image" />
-    <meta property="twitter:url" content="https://portaldafe.com/" />
-    <meta property="twitter:title" content="Portal da Fé - Gestão Profissional para Igrejas" />
-    <meta property="twitter:description" content="Portal da Fé é o sistema de gestão completo para igrejas, paróquias e terreiros. Controle financeiro, dizimistas, eventos e muito mais." />
-    <meta property="twitter:image" content="/logo_clean.png" />
-    
-    <link rel="apple-touch-icon" href="/logo_clean.png" />
+    <meta property="twitter:url" content="https://icmconnect.com.br/" />
+    <meta property="twitter:title" content="ICM Connect - Gestão Ministerial para Igrejas" />
+    <meta property="twitter:description" content="Sistema completo de gestão eclesiástica: controle de membros, dízimos, ofertas, eventos e comunicação ministerial." />
+    <meta property="twitter:image" content="https://icmconnect.com.br/assets/images/logo-lp.png" />
+
+    <!-- Schema.org JSON-LD -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://icmconnect.com.br/#organization",
+          "name": "ICM Connect",
+          "url": "https://icmconnect.com.br/",
+          "logo": "https://icmconnect.com.br/assets/images/logo-lp.png",
+          "sameAs": ["https://wa.me/5514981570008"],
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "telephone": "+55-14-98157-0008",
+            "contactType": "customer service",
+            "availableLanguage": ["Portuguese"]
+          }
+        },
+        {
+          "@type": "SoftwareApplication",
+          "@id": "https://icmconnect.com.br/#software",
+          "name": "ICM Connect",
+          "operatingSystem": "All",
+          "applicationCategory": "BusinessApplication",
+          "description": "Sistema completo de gestão eclesiástica: controle de membros, dízimos, ofertas, eventos e comunicação ministerial.",
+          "offers": {
+            "@type": "AggregateOffer",
+            "priceCurrency": "BRL",
+            "lowPrice": "49.90",
+            "highPrice": "199.90"
+          },
+          "publisher": {
+            "@id": "https://icmconnect.com.br/#organization"
+          }
+        },
+        {
+          "@type": "FAQPage",
+          "mainEntity": [
+            {
+              "@type": "Question",
+              "name": "O ICM Connect funciona para igrejas católicas e evangélicas?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "Sim! O ICM Connect foi desenvolvido com flexibilidade total para atender paróquias católicas, igrejas evangélicas, ministérios e comunidades de fé de todas as denominações."
+              }
+            },
+            {
+              "@type": "Question",
+              "name": "Como funciona o controle de dízimos e ofertas?",
+              "acceptedAnswer": {
+                "@type": "Answer",
+                "text": "O sistema registra todas as entradas com recibos automáticos em PDF, emissão de relatórios sintéticos e analíticos para a liderança e conselho fiscal."
+              }
+            }
+          ]
+        }
+      ]
+    }
+    </script>
   </head>
   <body>
     <div id="root"></div>
@@ -54,4 +115,3 @@
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

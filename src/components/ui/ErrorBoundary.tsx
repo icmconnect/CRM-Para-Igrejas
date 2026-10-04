@@ -1,6 +1,6 @@
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { auth } from '../firebase';
-import { addDoc } from '../lib/firestore';
+import { auth } from '../../config/firebase';
+import { addDoc } from '../../lib/firestore';
 import { AlertOctagon, RefreshCw } from 'lucide-react';
 
 interface Props {

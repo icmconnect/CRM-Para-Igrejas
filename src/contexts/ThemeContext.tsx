@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export type Theme = 'azul-celestial' | 'vinho-tradicional' | 'verde-esperanca' | 'dark';
+export type Theme = 'azul' | 'vinho' | 'verde' | 'dark';
 
 interface ThemeContextType {
   theme: Theme;
@@ -13,7 +13,7 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = useState<Theme>(() => {
     const saved = localStorage.getItem('app-theme');
-    return (saved as Theme) || 'azul-celestial';
+    return (saved as Theme) || 'azul';
   });
 
   const isDark = theme === 'dark';
@@ -29,16 +29,10 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     if (theme === 'dark') {
       root.classList.add('dark');
       root.setAttribute('data-theme', 'dark');
-      themeColor = '#0f172a';
+      themeColor = '#1A1A1A';
     } else {
       root.setAttribute('data-theme', theme);
-      if (theme === 'vinho-tradicional') {
-        themeColor = '#881337';
-      } else if (theme === 'verde-esperanca') {
-        themeColor = '#134e4a';
-      } else {
-        themeColor = '#1e3a8a';
-      }
+      themeColor = '#1e3a8a';
     }
 
     // Dynamic browser status bar color to match current application theme

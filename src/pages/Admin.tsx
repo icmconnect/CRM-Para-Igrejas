@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, FormEvent } from 'react';
 import { collection, onSnapshot, query, orderBy, updateDoc, doc, addDoc, setDoc, Timestamp, where, getDocs, deleteDoc } from 'firebase/firestore';
 import { sendPasswordResetEmail } from 'firebase/auth';
-import { db, auth } from '../firebase';
+import { db, auth } from '../config/firebase';
 import { AuditLog } from '../types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';

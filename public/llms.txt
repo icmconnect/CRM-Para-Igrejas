@@ -1,0 +1,8 @@
+# ICM Connect
+> Plataforma de gestão eclesiástica para igrejas católicas e evangélicas.
+## Páginas
+- / : Landing Page
+- /login : Acesso ao sistema
+- /planos : Planos e preços
+## Contato
+- WhatsApp: (14) 98157-0008

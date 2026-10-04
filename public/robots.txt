@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://icmconnect.com.br/sitemap.xml

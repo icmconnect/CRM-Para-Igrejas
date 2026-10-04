@@ -2,9 +2,9 @@ import { useState, FormEvent, useEffect } from 'react';
 import { useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { createUserWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
 import { doc, setDoc, collection, getDoc } from 'firebase/firestore';
-import { auth, db } from '../firebase';
+import { auth, db } from '../config/firebase';
 import { Shield, Sparkles, Phone, Mail, Lock, Landmark, User, ArrowRight, Loader2, Info } from 'lucide-react';
-import { Logo } from '../components/Logo';
+import { Logo } from '../components/ui/Logo';
 
 export default function CadastroIgreja() {
   const navigate = useNavigate();
@@ -200,7 +200,7 @@ export default function CadastroIgreja() {
             </div>
 
             <p className="text-slate-400 text-sm leading-relaxed">
-              O Portal da Fé centraliza tudo que sua igreja precisa: contabilidade com auditoria, controle de membros, obrigações espirituais e relatórios instantâneos em PDF.
+              O ICM Connect centraliza tudo que sua igreja precisa: contabilidade com auditoria, controle de membros, obrigações espirituais e relatórios instantâneos em PDF.
             </p>
 
             <div className="space-y-4">
@@ -322,7 +322,7 @@ export default function CadastroIgreja() {
                 required
               />
               <label htmlFor="termos-checkbox" className="text-slate-500 text-[11px] leading-snug">
-                Eu aceito os <strong>Termos de Uso</strong> e as <strong> Políticas de Privacidade</strong> do Portal da Fé.
+                Eu aceito os <strong>Termos de Uso</strong> e as <strong> Políticas de Privacidade</strong> do ICM Connect.
               </label>
             </div>
 

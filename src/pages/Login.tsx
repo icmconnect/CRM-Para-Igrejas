@@ -1,8 +1,8 @@
 import { signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth, db } from '../firebase';
+import { auth, db } from '../config/firebase';
 import { doc, setDoc, serverTimestamp, addDoc, collection } from 'firebase/firestore';
 import { Info, Share2, Check, Mail, Lock, UserPlus, LogIn } from 'lucide-react';
-import { Logo } from '../components/Logo';
+import { Logo } from '../components/ui/Logo';
 import { useState } from 'react';
 import React from 'react';
 import { Link } from 'react-router-dom';
@@ -139,7 +139,7 @@ export default function Login() {
               placeholder="Seu e-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-[#E87000] focus:border-[#E87000] outline-none transition-all text-sm"
+              className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-accent-500 focus:border-accent-500 outline-none transition-all text-sm"
               required
             />
           </div>
@@ -150,12 +150,12 @@ export default function Login() {
               placeholder="Sua senha"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-[#E87000] focus:border-[#E87000] outline-none transition-all text-sm"
+              className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-accent-500 focus:border-accent-500 outline-none transition-all text-sm"
               required
             />
           </div>
 
-          {error && <p className="text-red-500 text-[10px] font-medium px-2">{error}</p>}
+          {error && <p className="text-amber-800 text-sm font-medium px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl mb-4">{error}</p>}
 
           <button
             type="submit"

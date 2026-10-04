@@ -1,9 +1,9 @@
 import { useState, FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '../firebase';
+import { auth } from '../config/firebase';
 import { Mail, ArrowLeft, Loader2, KeyRound, CheckCircle2, AlertCircle } from 'lucide-react';
-import { Logo } from '../components/Logo';
+import { Logo } from '../components/ui/Logo';
 
 export default function RecuperarSenha() {
   const navigate = useNavigate();

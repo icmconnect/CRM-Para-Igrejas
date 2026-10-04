@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { addDoc } from '../lib/firestore';
 import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { db, auth, storage } from '../firebase';
+import { db, auth, storage } from '../config/firebase';
 import { doc, updateDoc } from 'firebase/firestore';
 import { useData } from '../contexts/DataContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -426,70 +426,96 @@ export default function Financeiro() {
       </div>
 
       {/* Lista de Transações */}
-      <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 overflow-hidden transition-colors">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-700/50">
-            <thead className="bg-slate-50 dark:bg-slate-900/50 transition-colors">
-              <tr>
-                <th className="px-2 sm:px-6 py-2 text-left text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Data</th>
-                <th className="px-2 sm:px-6 py-2 text-left text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Descrição</th>
-                <th className="px-2 sm:px-6 py-2 text-left text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider hidden md:table-cell">Categoria</th>
-                <th className="px-2 sm:px-6 py-2 text-right text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Valor</th>
-                <th className="px-2 sm:px-6 py-2 text-right text-[9px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Ações</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-50 dark:divide-slate-700/50">
-              {filteredTransacoes.map(t => (
-                <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors">
-                  <td className="px-2 sm:px-6 py-2 whitespace-nowrap text-[11px] text-slate-500 dark:text-slate-400">
-                    {format(new Date(t.data), 'dd/MM/yy', { locale: ptBR })}
-                  </td>
-                  <td className="px-2 sm:px-6 py-2">
-                    <div className="flex items-center">
-                      <div className={`w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center mr-2 ${t.tipo === 'Entrada' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400'}`}>
-                        {t.tipo === 'Entrada' ? <ArrowUpCircle size={14} /> : <ArrowDownCircle size={14} />}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200 leading-tight truncate max-w-[100px] sm:max-w-none uppercase tracking-tight">{t.descricao}</p>
-                        {t.id_membro && (
-                          <p className="text-[9px] text-slate-400 dark:text-slate-500 truncate max-w-[100px] sm:max-w-none">
-                            {membros.find(m => m.id === t.id_membro)?.nome}
-                          </p>
-                        )}
-                        {t.horas_trabalhadas ? (
-                          <p className="text-[9px] text-primary-600 dark:text-[#FBBF24] flex items-center mt-0.5 font-bold">
-                            <Clock size={9} className="mr-1"/> {t.horas_trabalhadas}h doadas
-                          </p>
-                        ) : null}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-2 sm:px-6 py-2 whitespace-nowrap hidden md:table-cell">
-                    <span className="px-1.5 py-0.5 inline-flex text-[9px] leading-3 font-bold rounded-md bg-slate-50 dark:bg-slate-700/50 text-slate-400 dark:text-slate-500 border border-slate-100 dark:border-slate-700">
-                      {t.categoria}
-                    </span>
-                  </td>
-                  <td className={`px-2 sm:px-6 py-2 whitespace-nowrap text-[11px] font-black text-right ${t.tipo === 'Entrada' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
-                    {t.tipo === 'Entrada' ? '+' : '-'} R$ {t.valor.toFixed(2)}
-                  </td>
-                  <td className="px-2 sm:px-6 py-2 whitespace-nowrap text-right">
-                    <button onClick={() => handleEdit(t)} className="text-slate-300 dark:text-slate-500 hover:text-primary-600 dark:hover:text-[#FBBF24] p-1 transition-colors">
-                      <Edit2 size={14} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {filteredTransacoes.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-slate-500 dark:text-slate-400 border-dashed border-b-0">
-                    Nenhum lançamento encontrado.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+      {loading && (
+        <div className="space-y-3">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="animate-pulse bg-slate-200 dark:bg-slate-700 rounded-2xl h-16 w-full" />
+          ))}
         </div>
-      </div>
+      )}
+
+      {!loading && (
+        <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700 overflow-hidden transition-colors">
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-700/50">
+              <thead className="bg-slate-50 dark:bg-slate-900/50 transition-colors">
+                <tr>
+                  <th className="px-3 sm:px-6 py-3 text-left text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Data</th>
+                  <th className="px-3 sm:px-6 py-3 text-left text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Descrição</th>
+                  <th className="px-3 sm:px-6 py-3 text-left text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider hidden md:table-cell">Categoria</th>
+                  <th className="px-3 sm:px-6 py-3 text-right text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Valor</th>
+                  <th className="px-3 sm:px-6 py-3 text-right text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">Ações</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-50 dark:divide-slate-700/50">
+                {filteredTransacoes.map((t, index) => (
+                  <tr key={t.id} className={`hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors ${index % 2 === 1 ? 'bg-slate-50/50 dark:bg-slate-900/20' : ''}`}>
+                    <td className="px-3 sm:px-6 py-3 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
+                      {format(new Date(t.data), 'dd/MM/yy', { locale: ptBR })}
+                    </td>
+                    <td className="px-3 sm:px-6 py-3">
+                      <div className="flex items-center">
+                        <div className={`w-7 h-7 rounded-full flex-shrink-0 flex items-center justify-center mr-2.5 ${t.tipo === 'Entrada' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-600 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-400'}`}>
+                          {t.tipo === 'Entrada' ? <ArrowUpCircle size={16} /> : <ArrowDownCircle size={16} />}
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight truncate uppercase tracking-tight">{t.descricao}</p>
+                          {t.id_membro && (
+                            <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
+                              {membros.find(m => m.id === t.id_membro)?.nome}
+                            </p>
+                          )}
+                          {t.horas_trabalhadas ? (
+                            <p className="text-[10px] text-primary-600 dark:text-[#FBBF24] flex items-center mt-0.5 font-bold">
+                              <Clock size={10} className="mr-1"/> {t.horas_trabalhadas}h doadas
+                            </p>
+                          ) : null}
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 sm:px-6 py-3 whitespace-nowrap hidden md:table-cell">
+                      <span className="px-2 py-0.5 inline-flex text-[10px] font-bold rounded-md bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
+                        {t.categoria}
+                      </span>
+                    </td>
+                    <td className={`px-3 sm:px-6 py-3 whitespace-nowrap text-xs font-black text-right ${t.tipo === 'Entrada' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                      {t.tipo === 'Entrada' ? '+' : '-'} R$ {t.valor.toFixed(2)}
+                    </td>
+                    <td className="px-3 sm:px-6 py-3 whitespace-nowrap text-right">
+                      <button onClick={() => handleEdit(t)} className="text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-[#FBBF24] p-1.5 transition-colors">
+                        <Edit2 size={16} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+                {filteredTransacoes.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="px-6 py-16 text-center text-slate-500 dark:text-slate-400">
+                      <div className="flex flex-col items-center justify-center space-y-3">
+                        <div className="w-14 h-14 bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center">
+                          <FileText size={28} />
+                        </div>
+                        <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">Nenhum lançamento no mês</h3>
+                        <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs">Adicione contribuições, dízimos ou despesas para manter o livro caixa em dia.</p>
+                        <button
+                          onClick={() => {
+                            setEditingId(null);
+                            setFormData({ tipo: 'Entrada', categoria: 'Dízimo', valor: 0, data: new Date().toISOString().split('T')[0], descricao: '', id_membro: '', horas_trabalhadas: 0, comprovanteUrl: '' });
+                            setIsModalOpen(true);
+                          }}
+                          className="bg-accent-500 hover:bg-accent-600 text-white font-bold py-2.5 px-5 rounded-xl text-xs tracking-wider uppercase transition-all shadow-md flex items-center gap-1.5"
+                        >
+                          <Plus size={16} /> Novo Lançamento
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Modal de Lançamento */}
       {isModalOpen && (

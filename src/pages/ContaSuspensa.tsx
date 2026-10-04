@@ -1,8 +1,8 @@
-import { auth } from '../firebase';
+import { auth } from '../config/firebase';
 import { signOut } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, MessageCircle, LogOut } from 'lucide-react';
-import { Logo } from '../components/Logo';
+import { Logo } from '../components/ui/Logo';
 
 export default function ContaSuspensa() {
   const navigate = useNavigate();
@@ -41,7 +41,7 @@ export default function ContaSuspensa() {
           </h2>
           <div className="h-1 w-12 bg-red-500 rounded-full mx-auto mt-3" />
           <p className="text-xs text-slate-500 mt-4 leading-relaxed font-medium">
-            Identificamos uma pendência em sua assinatura do <strong>Portal da Fé</strong>. 
+            Identificamos uma pendência em sua assinatura do <strong>ICM Connect</strong>. 
             Para garantir a continuidade dos dados da sua Igreja e liberar as funcionalidades, por favor, realize a regularização com nosso suporte financeiro.
           </p>
         </div>

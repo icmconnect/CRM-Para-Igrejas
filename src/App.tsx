@@ -7,8 +7,8 @@ import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom'
 import { useState, useEffect } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
-import { auth, db } from './firebase';
-import Layout from './components/Layout';
+import { auth, db } from './config/firebase';
+import Layout from './components/layout/Layout';
 import Dashboard from './pages/Dashboard';
 import Membros from './pages/Membros';
 import Financeiro from './pages/Financeiro';
@@ -26,10 +26,10 @@ import { DataProvider } from './contexts/DataContext';
 import { UserProvider } from './contexts/UserContext';
 import { AuthProvider } from './contexts/AuthContext';
 import { ThemeProvider } from './contexts/ThemeContext';
-import ProtectedRoute from './components/ProtectedRoute';
+import ProtectedRoute from './components/ui/ProtectedRoute';
 import { Role } from './types/roles';
-import ErrorBoundary from './components/ErrorBoundary';
-import ErrorDebug from './components/ErrorDebug';
+import ErrorBoundary from './components/ui/ErrorBoundary';
+import ErrorDebug from './components/ui/ErrorDebug';
 
 import { useKeepAwake } from './hooks/useKeepAwake';
 
@@ -55,7 +55,7 @@ function InstallPrompt({ deferredPrompt, onInstall }: { deferredPrompt: any, onI
     <div className="fixed bottom-4 left-1/2 transform -translate-x-1/2 z-50 bg-white border border-primary-200 shadow-lg rounded-2xl p-5 flex flex-col gap-4 animate-in slide-in-from-bottom-4 max-w-[90%] w-80">
       <div className="text-center">
         <h3 className="text-lg font-bold text-slate-800">Instalar Aplicativo</h3>
-        <p className="text-sm text-slate-600 mt-1">Instale o Portal da Fé para acesso rápido e offline!</p>
+        <p className="text-sm text-slate-600 mt-1">Instale o ICM Connect para acesso rápido e offline!</p>
       </div>
       <button 
         onClick={onInstall}

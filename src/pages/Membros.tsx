@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { addDoc } from '../lib/firestore';
 import { doc, updateDoc, deleteDoc, getDoc } from 'firebase/firestore';
-import { db, auth } from '../firebase';
+import { db, auth } from '../config/firebase';
 import { validarMembro, formatarErros } from '../utils/validators';
 import { useData } from '../contexts/DataContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -615,64 +615,88 @@ export default function Membros() {
       </div>
 
       {/* Lista de Membros */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-        {filteredMembros.map(membro => {
-          const delinquent = isDelinquent(membro.id);
-          return (
-            <div key={membro.id} className="bg-white dark:bg-slate-800 p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 hover:shadow-md transition-all relative overflow-hidden group">
-              <div className={`absolute top-0 left-0 w-1 h-full ${membro.status === 'Ativo' ? 'bg-emerald-500 dark:bg-emerald-600' : 'bg-red-500 dark:bg-red-600'}`}></div>
-              <div className="flex justify-between items-start mb-2 pl-2">
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base truncate">
-                    {membro.nome}
-                  </h3>
-                  <div className="flex flex-wrap items-center gap-2 mt-1 mb-1">
-                    {membro.isDependent && (
-                      <span className="text-[10px] font-bold bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-500 px-2 py-0.5 rounded-md">
-                        Dependente
-                      </span>
-                    )}
-                    {delinquent && membro.status === 'Ativo' && (
-                      <div className="flex items-center gap-1.5 bg-red-50 dark:bg-red-900/20 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-800" title="Pendente este mês">
-                        <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
-                        <span className="text-[9px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider">Débito</span>
-                      </div>
+      {loading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="animate-pulse bg-slate-200 dark:bg-slate-700 rounded-2xl h-24 w-full" />
+          ))}
+        </div>
+      )}
+
+      {!loading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {filteredMembros.map(membro => {
+            const delinquent = isDelinquent(membro.id);
+            return (
+              <div key={membro.id} className="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700 hover:shadow-md transition-all relative overflow-hidden group">
+                <div className={`absolute top-0 left-0 w-1 h-full ${membro.status === 'Ativo' ? 'bg-emerald-500 dark:bg-emerald-600' : 'bg-red-500 dark:bg-red-600'}`}></div>
+                <div className="flex justify-between items-start mb-2 pl-2">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base truncate">
+                      {membro.nome}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 mb-1">
+                      {membro.isDependent && (
+                        <span className="text-[10px] font-bold bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-500 px-2 py-0.5 rounded-md">
+                          Dependente
+                        </span>
+                      )}
+                      {delinquent && membro.status === 'Ativo' && (
+                        <div className="flex items-center gap-1.5 bg-red-50 dark:bg-red-900/20 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-800" title="Pendente este mês">
+                          <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+                          <span className="text-[9px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider">Débito</span>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{membro.profissao || 'Profissão não informada'}</p>
+                  </div>
+                  <div className="flex flex-col gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => openEditModal(membro)} className="text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-[#FBBF24] transition-colors p-1 flex-shrink-0" title="Editar">
+                      <Edit2 size={16} />
+                    </button>
+                    {isAdmin && (
+                      <button onClick={() => confirmDeleteMembro(membro.id, membro.nome)} className="text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 transition-colors p-1 flex-shrink-0" title="Excluir">
+                        <Trash2 size={16} />
+                      </button>
                     )}
                   </div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{membro.profissao || 'Profissão não informada'}</p>
                 </div>
-                <div className="flex flex-col gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button onClick={() => openEditModal(membro)} className="text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-[#FBBF24] transition-colors p-1 flex-shrink-0" title="Editar">
-                    <Edit2 size={16} />
-                  </button>
-                  {isAdmin && (
-                    <button onClick={() => confirmDeleteMembro(membro.id, membro.nome)} className="text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 transition-colors p-1 flex-shrink-0" title="Excluir">
-                      <Trash2 size={16} />
-                    </button>
-                  )}
-                </div>
-              </div>
-              
-              <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 pl-2">
-                <p className="truncate"><span className="font-medium text-slate-700 dark:text-slate-400">WhatsApp:</span> {membro.whatsapp || '-'}</p>
-                <p className="truncate"><span className="font-medium text-slate-700 dark:text-slate-400">Email:</span> {membro.email || '-'}</p>
-                <div className="flex justify-between items-center pt-2 mt-2 border-t border-slate-50 dark:border-slate-700/50">
-                  <span className="font-semibold text-slate-800 dark:text-slate-200">R$ {(Number(membro.contribuicao_sugerida) || 0).toFixed(2)}/mês</span>
-                  <span className={`flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full ${membro.status === 'Ativo' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400'}`}>
-                    {membro.status === 'Ativo' ? <UserCheck size={12} className="mr-1"/> : <UserX size={12} className="mr-1"/>}
-                    {membro.status}
-                  </span>
+                
+                <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 pl-2">
+                  <p className="truncate"><span className="font-medium text-slate-700 dark:text-slate-400">WhatsApp:</span> {membro.whatsapp || '-'}</p>
+                  <p className="truncate"><span className="font-medium text-slate-700 dark:text-slate-400">Email:</span> {membro.email || '-'}</p>
+                  <div className="flex justify-between items-center pt-2 mt-2 border-t border-slate-50 dark:border-slate-700/50">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">R$ {(Number(membro.contribuicao_sugerida) || 0).toFixed(2)}/mês</span>
+                    <span className={`flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full ${membro.status === 'Ativo' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400'}`}>
+                      {membro.status === 'Ativo' ? <UserCheck size={12} className="mr-1"/> : <UserX size={12} className="mr-1"/>}
+                      {membro.status}
+                    </span>
+                  </div>
                 </div>
               </div>
+            );
+          })}
+          {filteredMembros.length === 0 && (
+            <div className="col-span-full text-center py-16 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700 p-8 shadow-sm flex flex-col items-center justify-center space-y-4">
+              <div className="w-16 h-16 bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center">
+                <Users size={32} />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Nenhum membro encontrado</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm">Comece cadastrando o primeiro membro da sua comunidade religiosa para gerenciar dízimos e fichas.</p>
+              <button
+                onClick={() => {
+                  setEditingId(null);
+                  setFormData({ nome: '', nascimento: '', whatsapp: '', email: '', profissao: '', contribuicao_sugerida: 0, status: 'Ativo', isDependent: false, parentEmail: '' });
+                  setIsModalOpen(true);
+                }}
+                className="bg-accent-500 hover:bg-accent-600 text-white font-bold py-3 px-6 rounded-2xl text-xs tracking-wider uppercase transition-all shadow-md flex items-center gap-2"
+              >
+                <Plus size={16} /> Cadastrar primeiro membro
+              </button>
             </div>
-          );
-        })}
-        {filteredMembros.length === 0 && (
-          <div className="col-span-full text-center py-12 text-slate-500 bg-white rounded-2xl border border-slate-100 border-dashed">
-            Nenhum membro encontrado com os filtros atuais.
-          </div>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {/* Modal de Cadastro/Edição */}
       {isModalOpen && (
@@ -981,14 +1005,14 @@ export default function Membros() {
                 </p>
 
                 <div className="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-mono italic leading-relaxed">
-                  "A Paz! A {casaNome || 'nossa Igreja'} convida você a se cadastrar no Portal Portal da Fé para organizarmos as fichas dos membros. Acesse e cadastre-se em: {window.location.origin}/cadastro"
+                  "A Paz! A {casaNome || 'nossa Igreja'} convida você a se cadastrar no ICM Connect para organizarmos as fichas dos membros. Acesse e cadastre-se em: {window.location.origin}/cadastro"
                 </div>
 
                 <div className="flex flex-col sm:flex-row gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => {
-                      const msg = `A Paz! A ${casaNome || 'nossa Igreja'} convida você a se cadastrar no Portal Portal da Fé para organizarmos as fichas dos membros. Acesse e cadastre-se em: ${window.location.origin}/cadastro`;
+                      const msg = `A Paz! A ${casaNome || 'nossa Igreja'} convida você a se cadastrar no ICM Connect para organizarmos as fichas dos membros. Acesse e cadastre-se em: ${window.location.origin}/cadastro`;
                       navigator.clipboard.writeText(msg);
                       setInviteCopied(true);
                       setTimeout(() => setInviteCopied(false), 2500);
@@ -1000,7 +1024,7 @@ export default function Membros() {
                   </button>
 
                   <a
-                    href={`https://wa.me/?text=${encodeURIComponent(`A Paz! A ${casaNome || 'nossa Igreja'} convida você a se cadastrar no Portal Portal da Fé para organizarmos as fichas dos membros. Acesse e cadastre-se em: ${window.location.origin}/cadastro`)}`}
+                    href={`https://wa.me/?text=${encodeURIComponent(`A Paz! A ${casaNome || 'nossa Igreja'} convida você a se cadastrar no ICM Connect para organizarmos as fichas dos membros. Acesse e cadastre-se em: ${window.location.origin}/cadastro`)}`}
                     target="_blank"
                     rel="noreferrer"
                     className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm text-center"

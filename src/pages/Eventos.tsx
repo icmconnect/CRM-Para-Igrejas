@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { addDoc } from '../lib/firestore';
 import { doc, updateDoc, deleteDoc } from 'firebase/firestore';
 import { validarEvento, validarLancamentoFinanceiro, formatarErros } from '../utils/validators';
-import { db, auth } from '../firebase';
+import { db, auth } from '../config/firebase';
 import { useData } from '../contexts/DataContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useUser } from '../contexts/UserContext';

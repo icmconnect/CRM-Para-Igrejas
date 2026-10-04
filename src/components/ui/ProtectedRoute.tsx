@@ -6,8 +6,8 @@
 import { ReactNode } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { ShieldOff, Loader2 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { Role } from '../types/roles';
+import { useAuth } from '../../contexts/AuthContext';
+import { Role } from '../../types/roles';
 
 interface ProtectedRouteProps {
   children: ReactNode;

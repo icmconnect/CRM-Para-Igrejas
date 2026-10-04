@@ -1,13 +1,13 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { addDoc } from '../lib/firestore';
 import { collection, doc, getDoc, getDocs, query, where, setDoc, updateDoc } from 'firebase/firestore';
-import { db, auth } from '../firebase';
+import { db, auth } from '../config/firebase';
 import { useAuth } from '../contexts/AuthContext';
 import { useData } from '../contexts/DataContext';
 import { useUser } from '../contexts/UserContext';
 import { Role } from '../types/roles';
-import Modal from '../components/Modal';
-import PlanosCards from '../components/PlanosCards';
+import Modal from '../components/ui/Modal';
+import PlanosCards from '../components/features/PlanosCards';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { startOfMonth, endOfMonth, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -245,8 +245,8 @@ export default function Dashboard() {
       horasDoadas: horas,
       saldoGeralAcumulado: saldoGeral,
       chartData: [
-        { name: 'Entradas', valor: ent, fill: '#10B981' }, // Verde
-        { name: 'Saídas', valor: sai, fill: '#EF4444' }    // Vermelho
+        { name: 'Entradas', valor: ent, fill: '#4F46E5' }, 
+        { name: 'Saídas', valor: sai, fill: '#C59B4B' }    
       ]
     };
   }, [financeiro, allFinanceiro]);
@@ -309,7 +309,7 @@ export default function Dashboard() {
   const gerarPDFSintetico = async (action: 'download' | 'share' = 'download') => {
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text('Relatório Sintético - Portal da Fé', 14, 22);
+    doc.text('Relatório Sintético - ICM Connect', 14, 22);
     
     doc.setFontSize(12);
     doc.text(`Data de Geração: ${format(new Date(), 'dd/MM/yyyy HH:mm')}`, 14, 32);
@@ -324,7 +324,7 @@ export default function Dashboard() {
         ['Horas Doadas', `${horasDoadas}h`],
       ],
       theme: 'grid',
-      headStyles: { fillColor: [217, 119, 6] }
+      headStyles: { fillColor: [30, 58, 138] }
     });
 
     if (action === 'download') {
@@ -335,7 +335,7 @@ export default function Dashboard() {
       
       const shareData = {
         title: 'Relatório Sintético',
-        text: `*Relatório Sintético - Portal da Fé*\nData: ${format(new Date(), 'dd/MM/yyyy HH:mm')}\n\nEntradas: R$ ${entradas.toFixed(2)}\nSaídas: R$ ${saidas.toFixed(2)}\nSaldo: R$ ${saldo.toFixed(2)}`,
+        text: `*Relatório Sintético - ICM Connect*\nData: ${format(new Date(), 'dd/MM/yyyy HH:mm')}\n\nEntradas: R$ ${entradas.toFixed(2)}\nSaídas: R$ ${saidas.toFixed(2)}\nSaldo: R$ ${saldo.toFixed(2)}`,
       };
 
       if (navigator.share) {
@@ -428,50 +428,56 @@ export default function Dashboard() {
       </div>
 
       {/* Cards de Resumo */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
-        <div className="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-start justify-center transition-colors">
-          <p className="text-[11px] sm:text-xs leading-tight font-medium text-slate-500 dark:text-slate-400 mb-1">Total Membros</p>
-          <h3 className="text-sm sm:text-base font-bold text-slate-800 dark:text-slate-100">{membros.length}</h3>
+      <div className="flex gap-4 overflow-x-auto snap-x pb-2 lg:grid lg:grid-cols-7 lg:overflow-visible">
+        <div className="snap-start min-w-[260px] lg:min-w-0 bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700 flex flex-col items-start justify-center transition-all duration-200">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Total Membros</p>
+          <h3 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{membros.length}</h3>
         </div>
         
-        <div className="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-start justify-center transition-colors">
-          <p className="text-[11px] sm:text-xs leading-tight font-medium text-slate-500 dark:text-slate-400 mb-1">Entradas (Mês)</p>
-          <h3 className="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400">R$ {entradas.toFixed(2)}</h3>
+        <div className="snap-start min-w-[260px] lg:min-w-0 bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700 flex flex-col items-start justify-center transition-all duration-200">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Entradas (Mês)</p>
+          <h3 className="text-2xl font-bold text-emerald-600 dark:text-emerald-400">R$ {entradas.toFixed(2)}</h3>
         </div>
         
-        <div className="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-start justify-center transition-colors">
-          <p className="text-[11px] sm:text-xs leading-tight font-medium text-slate-500 dark:text-slate-400 mb-1">Saídas (Mês)</p>
-          <h3 className="text-sm sm:text-base font-bold text-red-600 dark:text-red-400">R$ {saidas.toFixed(2)}</h3>
+        <div className="snap-start min-w-[260px] lg:min-w-0 bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700 flex flex-col items-start justify-center transition-all duration-200">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Saídas (Mês)</p>
+          <h3 className="text-2xl font-bold text-red-600 dark:text-red-400">R$ {saidas.toFixed(2)}</h3>
         </div>
         
-        <div className="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-start justify-center transition-colors">
-          <p className="text-[11px] sm:text-xs leading-tight font-medium text-slate-500 dark:text-slate-400 mb-1">Saldo do Mês</p>
-          <h3 className={`text-sm sm:text-base font-bold ${saldo >= 0 ? 'text-slate-800 dark:text-slate-100' : 'text-red-600 dark:text-red-400'}`}>
+        <div className="snap-start min-w-[260px] lg:min-w-0 bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700 flex flex-col items-start justify-center transition-all duration-200">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Saldo do Mês</p>
+          <h3 className={`text-2xl font-bold ${saldo >= 0 ? 'text-slate-800 dark:text-slate-100' : 'text-red-600 dark:text-red-400'}`}>
             R$ {saldo.toFixed(2)}
           </h3>
         </div>
 
-        <div className="bg-red-50/90 dark:bg-red-950/40 p-3 sm:p-4 rounded-xl shadow-sm border border-red-100 dark:border-red-900/40 flex flex-col items-start justify-center transition-colors">
-          <p className="text-[11px] sm:text-xs leading-tight font-medium text-red-700 dark:text-red-400 mb-1 flex items-center gap-1">
-            <AlertCircle size={12} className="text-red-500" />
+        <div className="snap-start min-w-[260px] lg:min-w-0 bg-red-50/90 dark:bg-red-950/40 p-4 rounded-2xl shadow-sm border border-red-100 dark:border-red-900/40 flex flex-col items-start justify-center transition-all duration-200">
+          <p className="text-xs font-medium text-red-700 dark:text-red-400 mb-1 flex items-center gap-1">
+            <AlertCircle size={14} className="text-red-500" />
             Inadimplência
           </p>
-          <h3 className="text-sm sm:text-base font-bold text-red-700 dark:text-red-300">
+          <h3 className="text-2xl font-bold text-red-700 dark:text-red-300">
             R$ {(totalInadimplencia || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </h3>
-          <span className="text-[9px] sm:text-[10px] text-red-600/80 dark:text-red-400/80 font-semibold">{inadimplentes.length} pendentes</span>
+          <span className="text-[10px] text-red-600/80 dark:text-red-400/80 font-semibold">{inadimplentes.length} pendentes</span>
+          <div className="w-full bg-red-200 dark:bg-red-900/50 h-1.5 rounded-full mt-2 overflow-hidden">
+            <div 
+              className="bg-red-600 h-full rounded-full transition-all duration-500" 
+              style={{ width: `${Math.min(100, (inadimplentes.length / (membros.length || 1)) * 100)}%` }}
+            />
+          </div>
         </div>
         
-        <div className="bg-slate-800 dark:bg-slate-900 p-3 sm:p-4 rounded-xl shadow-sm border border-slate-700 dark:border-slate-800 flex flex-col items-start justify-center transition-colors col-span-2 sm:col-span-1 lg:col-span-1">
-          <p className="text-[11px] sm:text-xs leading-tight font-medium text-slate-400 dark:text-slate-500 mb-1">Caixa Geral</p>
-          <h3 className={`text-sm sm:text-base font-bold ${saldoGeralAcumulado >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
+        <div className="snap-start min-w-[260px] lg:min-w-0 bg-slate-800 dark:bg-slate-900 p-4 rounded-2xl shadow-sm border border-slate-700 dark:border-slate-800 flex flex-col items-start justify-center transition-all duration-200">
+          <p className="text-xs font-medium text-slate-400 dark:text-slate-500 mb-1">Caixa Geral</p>
+          <h3 className={`text-2xl font-bold ${saldoGeralAcumulado >= 0 ? 'text-emerald-400' : 'text-red-400'}`}>
             R$ {saldoGeralAcumulado.toFixed(2)}
           </h3>
         </div>
         
-        <div className="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col items-start justify-center transition-colors">
-          <p className="text-[11px] sm:text-xs leading-tight font-medium text-slate-500 dark:text-slate-400 mb-1">Doações (Mês)</p>
-          <h3 className="text-sm sm:text-base font-bold text-blue-600 dark:text-blue-400">R$ {doacoes.toFixed(2)}</h3>
+        <div className="snap-start min-w-[260px] lg:min-w-0 bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700 flex flex-col items-start justify-center transition-all duration-200">
+          <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Doações (Mês)</p>
+          <h3 className="text-2xl font-bold text-blue-600 dark:text-blue-400">R$ {doacoes.toFixed(2)}</h3>
         </div>
       </div>
 
@@ -737,7 +743,7 @@ export default function Dashboard() {
               <div className="space-y-3 bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700">
                 <div className="flex justify-between items-center py-1.5 border-b border-slate-200/60 dark:border-slate-800">
                   <span className="text-slate-500 dark:text-slate-400 font-medium">Versão do Sistema:</span>
-                  <span className="font-mono font-bold text-slate-800 dark:text-slate-100 bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded text-[11px]">v1.0.4 (Portal da Fé)</span>
+                  <span className="font-mono font-bold text-slate-800 dark:text-slate-100 bg-slate-200 dark:bg-slate-800 px-2 py-0.5 rounded text-[11px]">v1.0.4 (ICM Connect)</span>
                 </div>
 
                 <div className="flex justify-between items-center py-1.5 border-b border-slate-200/60 dark:border-slate-800">
