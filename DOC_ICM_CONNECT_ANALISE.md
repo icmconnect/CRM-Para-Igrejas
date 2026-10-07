@@ -5,9 +5,28 @@ O **ICM Connect** é uma plataforma SaaS (Software as a Service) voltada para a 
 
 ## 2. ESTRUTURA DE PROJETO
 O projeto segue uma arquitetura moderna baseada em React (Vite) com backend em Node.js (Express).
-- **`/src`**: Código-fonte do frontend, componentes UI, páginas e hooks.
-- **`/api`**: Possíveis rotas de backend (se aplicável, embora o `server.ts` centralize muito).
-- **`/public`**: Ativos estáticos, imagens, logos e arquivos de SEO (`sitemap.xml`, `robots.txt`, `llms.txt`).
+
+```text
+/
+├── api/                  # Rotas de backend
+├── app/                  # Estrutura de rotas/layout (se necessário)
+├── docs/                 # Documentação adicional
+├── public/               # Ativos estáticos, logos (Cloudinary), SEO (sitemap.xml, robots.txt, llms.txt)
+├── src/                  # Código-fonte principal
+│   ├── components/       # Componentes reutilizáveis (Layout, UI, Logos, etc.)
+│   ├── config/           # Configurações (Firebase, etc.)
+│   ├── contexts/         # Contextos (Theme, Auth, etc.)
+│   ├── hooks/            # Hooks personalizados
+│   ├── pages/            # Páginas (LandingPage, Login, Dashboard, etc.)
+│   ├── types/            # Definições de tipos (TypeScript)
+│   └── utils/            # Utilitários (PDF generator, etc.)
+├── firebase-applet-config.json
+├── firebase-blueprint.json
+├── index.html            # Entry point com SEO/Analytics
+├── package.json          # Gestão de dependências e scripts
+├── server.ts             # Servidor Node.js/Express
+└── vite.config.ts        # Configuração do Vite
+```
 - **Arquivos-chave**:
   - `server.ts`: Servidor Node.js/Express para backend.
   - `package.json`: Gestão de dependências e scripts de build.

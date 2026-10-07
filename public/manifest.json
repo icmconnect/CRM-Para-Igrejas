@@ -11,12 +11,14 @@
     {
       "src": "https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Favicon_512x512_transparente.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     },
     {
       "src": "https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Favicon_512x512_transparente.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any maskable"
     }
   ]
 }
