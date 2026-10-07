@@ -1,7 +1,7 @@
 import { signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
 import { auth, db } from '../config/firebase';
 import { doc, setDoc, serverTimestamp, addDoc, collection } from 'firebase/firestore';
-import { Info, Share2, Check, Mail, Lock, UserPlus, LogIn } from 'lucide-react';
+import { Info, Share2, Check, Mail, Lock, UserPlus, LogIn, ArrowLeft } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 import { useState } from 'react';
 import React from 'react';
@@ -33,9 +33,6 @@ export default function Login() {
     if (user.email) updateData.email = user.email;
     if (user.photoURL) updateData.foto = user.photoURL;
 
-    // We do NOT write 'role' or other metadata fields here because they are handled
-    // by CadastroIgreja (on initial sign-up) and securely managed by AuthContext.
-    // This prevents overwriting 'ADMIN_IGREJA' and other custom roles back to 'user'.
     await setDoc(userDocRef, updateData, { merge: true });
 
     try {
@@ -92,46 +89,40 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#FCFBF8] p-4 sm:p-6 font-sans">
-      <div className="w-full max-w-md flex flex-col items-center bg-white p-6 sm:p-10 rounded-[2rem] shadow-2xl shadow-orange-100/50 border border-orange-50/50">
-        {/* Logo */}
-        <div className="mb-6">
-          <Logo variant="vertical" className="h-36 sm:h-48 w-auto mx-auto object-contain drop-shadow-xl" />
-        </div>
+    <div className="min-h-screen flex flex-col items-center justify-center bg-[#FCFBF8] p-4 font-sans">
+      <Link 
+        to="/" 
+        className="absolute top-6 left-6 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2"
+      >
+        <ArrowLeft size={16} /> Voltar para Apresentação
+      </Link>
 
-        {/* Typography */}
-        <div className="text-center mb-10">
-          <p className="text-[10px] sm:text-xs font-bold tracking-[0.2em] text-primary-700 uppercase mb-4 opacity-80">
-            ERP Sistema Gerenciamento
-          </p>
-          <div className="text-[#64748B] text-sm sm:text-lg leading-relaxed px-4">
-            <p>Gestão profissional para igrejas.</p>
-          </div>
+      <div className="w-full max-w-sm flex flex-col items-center bg-white p-6 sm:p-8 rounded-[2rem] shadow-2xl shadow-orange-100/50 border border-orange-50/50 space-y-4">
+        {/* Logo */}
+        <div className="mb-2">
+          <Logo variant="vertical" className="h-24 w-auto mx-auto object-contain drop-shadow-xl" />
         </div>
 
         {/* Google Login Button */}
-        <div className="w-full text-center mb-2">
-          <p className="text-[10px] text-slate-400 font-medium uppercase tracking-wider mb-2">
-            Entre com sua conta Google; é mais prático e rápido.
-          </p>
+        <div className="w-full text-center">
           <button
             onClick={handleGoogleLogin}
             disabled={loading}
-            className="w-full bg-white border-2 border-slate-200 hover:border-[#E87000] text-slate-700 font-bold py-4 px-6 rounded-2xl transition-all duration-200 flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-70"
+            className="w-full bg-white border-2 border-slate-200 hover:border-[#E87000] text-slate-700 font-bold py-3 px-6 rounded-2xl transition-all duration-200 flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-70"
           >
             <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-5 h-5" alt="Google" />
             Entrar com Google
           </button>
         </div>
 
-        <div className="w-full flex items-center gap-4 my-6">
+        <div className="w-full flex items-center gap-4 my-2">
           <div className="h-px bg-slate-200 flex-1"></div>
           <span className="text-slate-400 text-[10px] font-medium uppercase tracking-widest">ou use e-mail</span>
           <div className="h-px bg-slate-200 flex-1"></div>
         </div>
 
         {/* Auth Form */}
-        <form onSubmit={handleEmailAuth} className="w-full space-y-4 mb-6">
+        <form onSubmit={handleEmailAuth} className="w-full space-y-4">
           <div className="relative">
             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input
@@ -139,7 +130,7 @@ export default function Login() {
               placeholder="Seu e-mail"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-accent-500 focus:border-accent-500 outline-none transition-all text-sm"
+              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-accent-500 focus:border-accent-500 outline-none transition-all text-sm"
               required
             />
           </div>
@@ -150,7 +141,7 @@ export default function Login() {
               placeholder="Sua senha"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-accent-500 focus:border-accent-500 outline-none transition-all text-sm"
+              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-accent-500 focus:border-accent-500 outline-none transition-all text-sm"
               required
             />
           </div>
@@ -160,7 +151,7 @@ export default function Login() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-bold py-3.5 rounded-2xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 text-sm"
+            className="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-bold py-3 rounded-2xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 text-sm"
           >
             {loading ? (
               <span className="animate-pulse">Processando...</span>
@@ -185,7 +176,7 @@ export default function Login() {
 
         <button
           onClick={() => setIsRegistering(!isRegistering)}
-          className="text-[#E87000] font-bold text-xs hover:underline mb-8"
+          className="text-[#E87000] font-bold text-xs hover:underline"
         >
           {isRegistering ? 'Já tenho uma conta? Entrar' : 'Não tem conta? Cadastre-se'}
         </button>
@@ -193,7 +184,7 @@ export default function Login() {
         {/* Share Button */}
         <button
           onClick={handleCopyLink}
-          className="w-full bg-slate-50 text-slate-500 hover:text-[#E87000] font-semibold py-3 px-6 rounded-xl transition-all duration-200 mb-8 flex items-center justify-center gap-2 text-sm"
+          className="w-full bg-slate-50 text-slate-500 hover:text-[#E87000] font-semibold py-3 px-6 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 text-sm"
         >
           {copied ? (
             <><Check size={18} className="text-emerald-500" /> Link Copiado!</>
@@ -202,14 +193,11 @@ export default function Login() {
           )}
         </button>
 
-        {/* Tip Card */}
-        <div className="w-full bg-red-50 border border-red-100 rounded-2xl p-5 shadow-sm">
-          <div className="flex items-center mb-2 text-red-600 font-bold text-[10px] sm:text-xs tracking-wider uppercase">
-            <Info size={16} className="mr-2" />
-            Aviso Importante:
-          </div>
-          <p className="text-red-700 text-[10px] sm:text-xs leading-relaxed font-medium">
-            Para melhor funcionamento, abra este link diretamente no <strong className="font-bold underline">Chrome</strong> ou <strong className="font-bold underline">Safari</strong>. Evite usar o navegador interno do WhatsApp.
+        {/* Tip Card - Neutral */}
+        <div className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm flex gap-3">
+          <Info size={18} className="text-slate-400 shrink-0 mt-0.5" />
+          <p className="text-slate-600 text-xs leading-relaxed font-medium">
+            Para melhor funcionamento, abra este link diretamente no Chrome ou Safari. Evite usar o navegador interno do WhatsApp.
           </p>
         </div>
       </div>

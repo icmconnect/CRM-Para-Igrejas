@@ -10,6 +10,7 @@ export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
       id: 'essencial',
       nome: 'ESSENCIAL',
       preco: '49',
+      descricao: 'Para igrejas em crescimento que precisam de controle total do Livro Caixa.',
       features: [
         'Acesso para 1 Igreja',
         'Cadastro de até 50 membros',
@@ -26,6 +27,7 @@ export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
       id: 'comunidade',
       nome: 'COMUNIDADE',
       preco: '97',
+      descricao: 'Para igrejas com equipe estruturada e necessidade de automação por IA.',
       features: [
         'Acesso para 1 Igreja',
         'Cadastro de membros ILIMITADO',
@@ -43,6 +45,7 @@ export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
       id: 'federacao',
       nome: 'FEDERAÇÃO',
       preco: '197',
+      descricao: 'Para Federações, Dioceses e ministérios com múltiplas filiais.',
       features: [
         'Gerenciamento de MÚLTIPLAS Igrejas',
         'Membros e usuários ilimitados em todas as igrejas',
@@ -120,6 +123,10 @@ export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
               </div>
 
               <hr className="border-slate-100 dark:border-slate-800 mb-6" />
+
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-6 font-medium leading-relaxed">
+                {plano.descricao}
+              </p>
 
               <ul className="space-y-4 mb-8 flex-1">
                 {plano.features.map((feature, idx) => (

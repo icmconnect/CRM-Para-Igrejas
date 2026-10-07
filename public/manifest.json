@@ -1,20 +1,20 @@
 {
-  "name": "Portal dos Sacerdotes",
-  "short_name": "Portal Sacerdotes",
-  "description": "ERP para gestão de Casas de Axé",
+  "name": "ICM Connect",
+  "short_name": "ICM Connect",
+  "description": "Sistema completo de gestão eclesiástica: controle de membros, dízimos, ofertas, eventos e comunicação ministerial.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#FFFDF7",
-  "theme_color": "#D97706",
+  "background_color": "#ffffff",
+  "theme_color": "#1E3A8A",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Favicon_512x512_transparente.png",
       "sizes": "192x192",
       "type": "image/png"
     },
     {
-      "src": "/icon-512.png",
+      "src": "https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Favicon_512x512_transparente.png",
       "sizes": "512x512",
       "type": "image/png"
     }

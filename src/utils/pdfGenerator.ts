@@ -2,6 +2,8 @@
  * Gerador de PDFs dinâmico e centralizado com estilo unificado (Amber)
  */
 
+export const PDF_LOGO_URL = 'https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Sidebar__Menu__Rodap%C3%A9_transparente.png';
+
 export interface PDFTableConfig {
   title?: string;
   headers: string[][];
@@ -73,21 +75,21 @@ export async function gerarPDF(config: PDFGeneratorConfig): Promise<any> {
 
   const doc = new jsPDF();
   
-  // Faixa/Linha decorativa com a cor Amber (#D97706 / RGB 217, 119, 6)
-  doc.setFillColor(217, 119, 6);
-  doc.rect(0, 0, 210, 8, 'F');
+  await addPdfHeaderAndFooter(doc, PDF_LOGO_URL);
+
+  let currentY = 40;
   
   // Título do documento
   doc.setFontSize(18);
   doc.setTextColor(30, 41, 59); // Slate-800
-  doc.text(config.title, 14, 25);
+  doc.text(config.title, 14, currentY);
+  currentY += 10;
   
   // Data e hora de geração
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139); // Slate-500
-  doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, 32);
-  
-  let currentY = 40;
+  doc.text(`Gerado em: ${new Date().toLocaleString('pt-BR')}`, 14, currentY);
+  currentY += 10;
   
   if (config.subtitle) {
     doc.setFontSize(11);
@@ -114,9 +116,10 @@ export async function gerarPDF(config: PDFGeneratorConfig): Promise<any> {
   // Adiciona as tabelas dinamicamente
   if (config.tables && config.tables.length > 0) {
     for (const table of config.tables) {
-      if (currentY > 260) {
+      if (currentY > 250) {
         doc.addPage();
-        currentY = 20;
+        await addPdfHeaderAndFooter(doc, PDF_LOGO_URL);
+        currentY = 30;
       }
 
       if (table.title) {
@@ -168,3 +171,4 @@ export async function gerarPDF(config: PDFGeneratorConfig): Promise<any> {
 
   return doc;
 }
+
