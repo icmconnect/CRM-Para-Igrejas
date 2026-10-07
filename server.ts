@@ -1,3 +1,4 @@
+import 'dotenv/config';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
@@ -5,6 +6,11 @@ import { fileURLToPath } from 'url';
 import cors from 'cors';
 import admin from 'firebase-admin';
 import ocrRouter from './api/gemini/ocr';
+import Stripe from 'stripe';
+
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
+  apiVersion: '2025-01-27.acacia',
+});
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -23,7 +29,13 @@ async function startServer() {
 
   // CORS Middleware
   app.use(cors({
-    origin: [process.env.FRONTEND_URL || 'https://portaldafe.com', 'http://localhost:5173', 'http://localhost:3000'],
+    origin: [
+      'https://icmconnect.com.br',
+      'https://www.icmconnect.com.br',
+      process.env.FRONTEND_URL || 'https://icmconnect.com.br',
+      'http://localhost:5173',
+      'http://localhost:3000'
+    ],
     credentials: true
   }));
 
@@ -51,6 +63,33 @@ async function startServer() {
   // API routes FIRST
   app.get('/api/heartbeat', (req, res) => {
     res.json({ status: 'active', timestamp: new Date().toISOString() });
+  });
+
+  app.post('/api/checkout', async (req, res) => {
+    const { priceId } = req.body;
+    console.log('API /api/checkout called with priceId:', priceId);
+
+    try {
+      const baseUrl = req.headers.origin || process.env.APP_URL || 'https://icmconnect.com.br';
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price: priceId,
+            quantity: 1,
+          },
+        ],
+        mode: 'subscription',
+        success_url: `${baseUrl}/dashboard?success=true`,
+        cancel_url: `${baseUrl}/planos?canceled=true`,
+      });
+
+      console.log('Session created:', session.id);
+      res.json({ url: session.url });
+    } catch (error) {
+      console.error('Stripe error:', error);
+      res.status(500).json({ error: 'Failed to create checkout session' });
+    }
   });
 
   // Rotas protegidas solicitadas

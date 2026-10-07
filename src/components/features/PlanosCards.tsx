@@ -156,12 +156,32 @@ export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
                   Testar 7 Dias Grátis
                 </button>
 
-                <a
-                  href={`/api/checkout?plan=${plano.id}`}
+                <button
+                  onClick={async () => {
+                    console.log('Botão de compra clicado para:', plano.id);
+                    try {
+                      const response = await fetch('/api/checkout', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ 
+                          priceId: plano.id === 'essencial' ? 'price_1UNxo3BejuJh61udAwPl81gB' : 
+                                   plano.id === 'comunidade' ? 'price_1UNxp1BejuJh61udyjj3Wriy' : 
+                                   'price_1UNxpSBejuJh61udOPsj0OrV' 
+                        }),
+                      });
+                      const data = await response.json();
+                      console.log('Resposta da API:', data);
+                      if (data.url) {
+                        window.location.href = data.url;
+                      }
+                    } catch (error) {
+                      console.error('Erro ao chamar API de checkout:', error);
+                    }
+                  }}
                   className="w-full py-3 px-6 rounded-2xl text-xs font-bold tracking-widest uppercase text-center block bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition-all border border-slate-200 dark:border-slate-700"
                 >
                   Comprar Agora
-                </a>
+                </button>
               </div>
 
               <p className="text-[10px] text-center text-slate-400 mt-4 font-medium">
