@@ -22,9 +22,23 @@ async function startServer() {
 
   if (!admin.apps.length) {
     try {
-      admin.initializeApp();
+      const serviceAccountEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
+      if (serviceAccountEnv) {
+        const serviceAccount = JSON.parse(serviceAccountEnv);
+        admin.initializeApp({
+          credential: admin.credential.cert(serviceAccount),
+        });
+        console.log('✅ Firebase Admin inicializado via env var');
+      } else {
+        // Fallback: usar o config do applet
+        const firebaseConfig = (await import('./firebase-applet-config.json', { assert: { type: 'json' } })).default;
+        admin.initializeApp({
+          projectId: firebaseConfig.projectId,
+        });
+        console.log('⚠️ Firebase Admin inicializado com projectId apenas (pode falhar em Firestore)');
+      }
     } catch (e) {
-      console.warn('Firebase Admin initialization notice:', e);
+      console.error('❌ Firebase Admin init error:', e);
     }
   }
 
@@ -206,8 +220,13 @@ async function startServer() {
 
       res.json({ received: true });
     } catch (error: any) {
-      console.error('Erro ao processar webhook:', error);
-      res.status(500).json({ error: 'Webhook handler failed' });
+      console.error('❌ Erro detalhado no webhook:', {
+        message: error.message,
+        code: error.code,
+        stack: error.stack,
+        eventType: event.type
+      });
+      res.status(500).json({ error: 'Webhook handler failed', detail: error.message });
     }
   });
 
