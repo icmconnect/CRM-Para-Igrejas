@@ -1,7 +1,7 @@
 import { auth } from '../config/firebase';
 import { signOut } from 'firebase/auth';
 import { useNavigate } from 'react-router-dom';
-import { AlertTriangle, MessageCircle, LogOut } from 'lucide-react';
+import { AlertTriangle, MessageCircle, LogOut, CreditCard } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 
 export default function ContaSuspensa() {
@@ -16,54 +16,61 @@ export default function ContaSuspensa() {
     }
   };
 
-  const whatsappLink = "https://wa.me/5514981570008?text=Ol%C3%A1%21%20Minha%20casa%20est%C3%A1%20com%20acesso%20suspenso%20no%20Portal%20dos%20Pastors.%20Como%20posso%20regularizar%3F";
+  const whatsappLink = "https://wa.me/5514981570008?text=Olá!%20Meu%20teste%20expirou%20no%20ICM%20Connect.%20Gostaria%20de%20escolher%20um%20plano.";
 
   return (
-    <div className="min-h-screen bg-red-50/40 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
-      <div className="w-full max-w-md flex flex-col items-center bg-white p-6 sm:p-10 rounded-[2.5rem] shadow-2xl shadow-red-200/50 border border-red-100 relative overflow-hidden">
-        {/* Adorno visual superior vermelho */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-red-500 to-red-600" />
+    <div className="min-h-screen bg-amber-50/40 flex flex-col items-center justify-center p-4 sm:p-6 font-sans">
+      <div className="w-full max-w-md flex flex-col items-center bg-white p-6 sm:p-10 rounded-[2.5rem] shadow-2xl shadow-amber-200/50 border border-amber-100 relative overflow-hidden">
+        {/* Adorno visual superior */}
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 to-primary-600" />
 
         {/* Logo */}
-        <div className="w-20 h-20 mb-6 opacity-80 filter grayscale brightness-75">
+        <div className="w-20 h-20 mb-6">
           <Logo />
         </div>
 
         {/* Ícone Alerta Gigante */}
-        <div className="bg-red-50 p-5 rounded-full text-red-500 animate-bounce mb-6 border border-red-150">
+        <div className="bg-amber-50 p-5 rounded-full text-amber-600 animate-bounce mb-6 border border-amber-150">
           <AlertTriangle size={48} strokeWidth={1.5} />
         </div>
 
         {/* Títulos */}
         <div className="text-center mb-8">
           <h2 className="text-2xl font-black font-serif text-slate-900 tracking-tight">
-            Acesso Suspenso
+            Período de Teste Expirado
           </h2>
-          <div className="h-1 w-12 bg-red-500 rounded-full mx-auto mt-3" />
-          <p className="text-xs text-slate-500 mt-4 leading-relaxed font-medium">
-            Identificamos uma pendência em sua assinatura do <strong>ICM Connect</strong>. 
-            Para garantir a continuidade dos dados da sua Igreja e liberar as funcionalidades, por favor, realize a regularização com nosso suporte financeiro.
+          <div className="h-1 w-12 bg-amber-500 rounded-full mx-auto mt-3" />
+          <p className="text-xs text-slate-600 mt-4 leading-relaxed font-medium">
+            Seu período de teste expirou. Escolha um plano para continuar aproveitando todos os recursos do <strong>ICM Connect</strong> sem interrupções.
           </p>
         </div>
 
         {/* Botões de Ação */}
         <div className="w-full space-y-3">
+          <button
+            onClick={() => navigate('/planos')}
+            className="w-full py-4 bg-primary-600 hover:bg-primary-700 text-white font-black rounded-2xl text-xs tracking-wider uppercase transition-all duration-200 shadow-md flex items-center justify-center gap-2.5"
+          >
+            <CreditCard size={18} />
+            Escolher Plano
+          </button>
+
           <a
             href={whatsappLink}
             target="_blank"
             rel="noopener noreferrer"
-            className="w-full py-4 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-xs tracking-wider uppercase transition-all duration-200 shadow-md flex items-center justify-center gap-2.5"
+            className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-2xl text-xs tracking-wider uppercase transition-all duration-200 shadow-md flex items-center justify-center gap-2.5"
           >
             <MessageCircle size={18} />
-            Regularizar no WhatsApp
+            Falar com Suporte no WhatsApp
           </a>
 
           <button
             onClick={handleLogout}
-            className="w-full py-3.5 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-bold rounded-2xl text-xs tracking-wider uppercase transition-all duration-200 border border-slate-200/60 flex items-center justify-center gap-2"
+            className="w-full py-3 bg-slate-50 hover:bg-slate-100 text-slate-600 hover:text-slate-900 font-bold rounded-2xl text-xs tracking-wider uppercase transition-all duration-200 border border-slate-200/60 flex items-center justify-center gap-2"
           >
             <LogOut size={16} />
-            Sair da Conta (Logout)
+            Sair da Conta
           </button>
         </div>
 

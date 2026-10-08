@@ -10,7 +10,7 @@ import Stripe from 'stripe';
 import { enviarEmailBoasVindas } from './src/utils/emailService';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
-  apiVersion: '2025-01-27.acacia',
+  apiVersion: '2025-01-27.acacia' as any,
 });
 
 const __filename = fileURLToPath(import.meta.url);
@@ -87,16 +87,42 @@ async function startServer() {
           const subscriptionId = session.subscription;
           const customerId = session.customer;
           const planId = session.metadata?.planId;
+          const firebaseUid = session.metadata?.firebaseUid;
 
-          console.log('Checkout concluído:', { customerEmail, subscriptionId, customerId, planId });
+          console.log('Checkout concluído:', { customerEmail, subscriptionId, customerId, planId, firebaseUid });
 
-          if (customerEmail) {
+          let nomeUsuario = session.customer_details?.name || 'Membro';
+          let needsPasswordSetup = false;
+
+          if (firebaseUid) {
+            const userRef = db.collection('users').doc(firebaseUid);
+            const userSnap = await userRef.get();
+            if (userSnap.exists) {
+              const userData = userSnap.data();
+              nomeUsuario = userData?.nome || userData?.name || nomeUsuario;
+            }
+            await userRef.update({
+              subscriptionStatus: 'active',
+              subscriptionId: subscriptionId,
+              stripeCustomerId: customerId,
+              planId: planId,
+              trialEndsAt: null,
+              activatedAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+            console.log('Usuário autenticado ativado por UID:', firebaseUid);
+            if (customerEmail) {
+              const planoNome = planId === 'price_1UNxo3BejuJh61udAwPl81gB' ? 'Essencial'
+                : planId === 'price_1UNxqPBejuJh61udL41oFvVb' ? 'Avançado'
+                : planId === 'price_1UNxr9BejuJh61ud81kGf812' ? 'Igreja Completa' : 'Plano ICM Connect';
+              await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNome, false);
+            }
+          } else if (customerEmail) {
             const snapshot = await db.collection('users').where('email', '==', customerEmail).limit(1).get();
-            let nomeUsuario = session.customer_details?.name || 'Membro';
             if (!snapshot.empty) {
-              const userData = snapshot.docs[0].data();
+              const userDoc = snapshot.docs[0];
+              const userData = userDoc.data();
               nomeUsuario = userData.nome || userData.name || nomeUsuario;
-              await snapshot.docs[0].ref.update({
+              await userDoc.ref.update({
                 subscriptionStatus: 'active',
                 subscriptionId: subscriptionId,
                 stripeCustomerId: customerId,
@@ -104,14 +130,31 @@ async function startServer() {
                 trialEndsAt: null,
                 activatedAt: admin.firestore.FieldValue.serverTimestamp(),
               });
-              console.log('Usuário ativado:', customerEmail);
+              console.log('Usuário existente ativado por email:', customerEmail);
+            } else {
+              needsPasswordSetup = true;
+              const newUserRef = db.collection('users').doc();
+              await newUserRef.set({
+                uid: newUserRef.id,
+                email: customerEmail.toLowerCase(),
+                nome: nomeUsuario,
+                role: 'ADMIN_IGREJA',
+                id_igreja: null,
+                subscriptionStatus: 'active',
+                planId: planId,
+                stripeCustomerId: customerId,
+                subscriptionId: subscriptionId,
+                needsPasswordSetup: true,
+                createdAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+              console.log('Novo usuário pendente criado via Landing Page:', customerEmail);
             }
 
             const planoNome = planId === 'price_1UNxo3BejuJh61udAwPl81gB' ? 'Essencial'
               : planId === 'price_1UNxqPBejuJh61udL41oFvVb' ? 'Avançado'
               : planId === 'price_1UNxr9BejuJh61ud81kGf812' ? 'Igreja Completa' : 'Plano ICM Connect';
 
-            await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNome);
+            await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNome, needsPasswordSetup);
           }
           break;
         }
@@ -177,12 +220,27 @@ async function startServer() {
   });
 
   app.post('/api/checkout', async (req, res) => {
-    const { priceId } = req.body;
-    console.log('API /api/checkout called with priceId:', priceId);
+    const { priceId, skipAuth } = req.body;
+    console.log('API /api/checkout called with priceId:', priceId, 'skipAuth:', skipAuth);
 
     try {
+      let firebaseUid = null;
+      let customerEmail = null;
+      const authHeader = req.headers.authorization;
+      if (!skipAuth && authHeader && authHeader.startsWith('Bearer ')) {
+        try {
+          const token = authHeader.split('Bearer ')[1];
+          const decoded = await admin.auth().verifyIdToken(token);
+          firebaseUid = decoded.uid;
+          customerEmail = decoded.email;
+        } catch (e) {
+          console.warn('Could not verify token in checkout:', e);
+        }
+      }
+
       const baseUrl = req.headers.origin || process.env.APP_URL || 'https://icmconnect.com.br';
-      const session = await stripe.checkout.sessions.create({
+      
+      const sessionConfig: any = {
         payment_method_types: ['card'],
         line_items: [
           {
@@ -195,13 +253,22 @@ async function startServer() {
         cancel_url: `${baseUrl}/planos?canceled=true`,
         metadata: {
           planId: priceId,
+          firebaseUid: firebaseUid || '',
+          origem: firebaseUid ? 'platform' : 'landing',
         },
         subscription_data: {
           metadata: {
             planId: priceId,
+            firebaseUid: firebaseUid || '',
           },
         },
-      });
+      };
+
+      if (customerEmail) {
+        sessionConfig.customer_email = customerEmail;
+      }
+
+      const session = await stripe.checkout.sessions.create(sessionConfig);
 
       console.log('Session created:', session.id);
       res.json({ url: session.url });

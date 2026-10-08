@@ -68,6 +68,22 @@ export async function compartilharPDF(
 /**
  * Gera um PDF unificado e estilizado
  */
+async function addPdfHeaderAndFooter(doc: any, _logoUrl: string) {
+  doc.setFontSize(10);
+  doc.setTextColor(150, 150, 150);
+  doc.text('ICM Connect - Gestão Ministerial', 14, 15);
+  doc.line(14, 18, 196, 18);
+
+  const pageCount = doc.internal.getNumberOfPages();
+  for (let i = 1; i <= pageCount; i++) {
+    doc.setPage(i);
+    doc.setFontSize(9);
+    doc.setTextColor(150, 150, 150);
+    doc.text(`Página ${i} de ${pageCount}`, 196, 285, { align: 'right' });
+    doc.text('ICM Connect © 2026 - icmconnect.com.br', 14, 285);
+  }
+}
+
 export async function gerarPDF(config: PDFGeneratorConfig): Promise<any> {
   // Imports dinâmicos para evitar carregamento estático e otimizar bundle size
   const { default: jsPDF } = await import('jspdf');

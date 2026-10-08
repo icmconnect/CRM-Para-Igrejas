@@ -21,6 +21,7 @@ import CadastroIgreja from './pages/CadastroIgreja';
 import BoasVindas from './pages/BoasVindas';
 import RecuperarSenha from './pages/RecuperarSenha';
 import ContaSuspensa from './pages/ContaSuspensa';
+import Planos from './pages/Planos';
 import AdminDebug from './pages/AdminDebug';
 import { DataProvider } from './contexts/DataContext';
 import { UserProvider } from './contexts/UserContext';
@@ -179,6 +180,7 @@ export default function App() {
                   <Route path="/cadastro" element={user ? <Navigate to="/boas-vindas" /> : <CadastroIgreja />} />
                   <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
                   <Route path="/recuperar-senha" element={<RecuperarSenha />} />
+                  <Route path="/planos" element={<Planos />} />
                   <Route path="/suspenso" element={user ? <ContaSuspensa /> : <Navigate to="/login" />} />
                   <Route path="/admin/debug-tenant" element={<AdminDebug />} />
                   <Route path="/boas-vindas" element={user ? <BoasVindas /> : <Navigate to="/login" />} />

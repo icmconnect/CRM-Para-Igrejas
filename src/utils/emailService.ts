@@ -2,8 +2,14 @@ import { Resend } from 'resend';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
-export async function enviarEmailBoasVindas(email: string, nome: string, plano: string) {
+export async function enviarEmailBoasVindas(email: string, nome: string, plano: string, needsPasswordSetup?: boolean) {
   try {
+    const appUrl = process.env.APP_URL || 'https://icmconnect.com.br';
+    const actionUrl = needsPasswordSetup 
+      ? `${appUrl}/recuperar-senha?email=${encodeURIComponent(email)}`
+      : `${appUrl}/dashboard`;
+    const buttonText = needsPasswordSetup ? 'Definir Minha Senha' : 'Acessar o Sistema';
+
     await resend.emails.send({
       from: process.env.RESEND_FROM_EMAIL || 'nao-responda@icmconnect.com.br',
       to: email,
@@ -26,7 +32,7 @@ export async function enviarEmailBoasVindas(email: string, nome: string, plano: 
               <li>Aplicativo PWA (instale no celular)</li>
             </ul>
             <div style="text-align: center; margin: 32px 0;">
-              <a href="https://icmconnect.com.br/dashboard" style="background: #C59B4B; color: white; padding: 14px 32px; text-decoration: none; border-radius: 10px; display: inline-block; font-weight: bold;">Acessar o Sistema</a>
+              <a href="${actionUrl}" style="background: #C59B4B; color: white; padding: 14px 32px; text-decoration: none; border-radius: 10px; display: inline-block; font-weight: bold;">${buttonText}</a>
             </div>
             <p style="color: #666; font-size: 13px; margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">
               Qualquer dúvida, responda este e-mail ou chame no WhatsApp: (14) 98157-0008
