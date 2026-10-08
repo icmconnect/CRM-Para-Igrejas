@@ -289,8 +289,16 @@ async function startServer() {
 
       const session = await stripe.checkout.sessions.create(sessionConfig);
 
-      console.log('Session created:', session.id);
-      res.json({ url: session.url });
+      let needsPasswordSetup = false;
+      if (!firebaseUid && customerEmail) {
+        const snapshot = await admin.firestore().collection('users').where('email', '==', customerEmail).limit(1).get();
+        if (snapshot.empty) {
+          needsPasswordSetup = true;
+        }
+      }
+
+      console.log('Session created:', session.id, 'needsPasswordSetup:', needsPasswordSetup);
+      res.json({ url: session.url, needsPasswordSetup });
     } catch (error) {
       console.error('Stripe error:', error);
       res.status(500).json({ error: 'Failed to create checkout session' });
