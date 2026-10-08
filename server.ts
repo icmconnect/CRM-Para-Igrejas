@@ -7,6 +7,7 @@ import cors from 'cors';
 import admin from 'firebase-admin';
 import ocrRouter from './api/gemini/ocr';
 import Stripe from 'stripe';
+import { enviarEmailBoasVindas } from './src/utils/emailService';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
   apiVersion: '2025-01-27.acacia',
@@ -57,6 +58,116 @@ async function startServer() {
   }
 
   // JSON and URL-encoded body parsers with limits
+  app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+
+    if (!sig || !webhookSecret) {
+      console.error('Webhook: assinatura ou secret ausente');
+      return res.status(400).send('Webhook configuration error');
+    }
+
+    let event;
+    try {
+      event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
+    } catch (err: any) {
+      console.error('Webhook signature verification failed:', err.message);
+      return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    console.log('✅ Evento Stripe recebido:', event.type);
+
+    try {
+      const db = admin.firestore();
+
+      switch (event.type) {
+        case 'checkout.session.completed': {
+          const session = event.data.object as any;
+          const customerEmail = session.customer_details?.email;
+          const subscriptionId = session.subscription;
+          const customerId = session.customer;
+          const planId = session.metadata?.planId;
+
+          console.log('Checkout concluído:', { customerEmail, subscriptionId, customerId, planId });
+
+          if (customerEmail) {
+            const snapshot = await db.collection('users').where('email', '==', customerEmail).limit(1).get();
+            let nomeUsuario = session.customer_details?.name || 'Membro';
+            if (!snapshot.empty) {
+              const userData = snapshot.docs[0].data();
+              nomeUsuario = userData.nome || userData.name || nomeUsuario;
+              await snapshot.docs[0].ref.update({
+                subscriptionStatus: 'active',
+                subscriptionId: subscriptionId,
+                stripeCustomerId: customerId,
+                planId: planId,
+                trialEndsAt: null,
+                activatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+              console.log('Usuário ativado:', customerEmail);
+            }
+
+            const planoNome = planId === 'price_1UNxo3BejuJh61udAwPl81gB' ? 'Essencial'
+              : planId === 'price_1UNxqPBejuJh61udL41oFvVb' ? 'Avançado'
+              : planId === 'price_1UNxr9BejuJh61ud81kGf812' ? 'Igreja Completa' : 'Plano ICM Connect';
+
+            await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNome);
+          }
+          break;
+        }
+
+        case 'invoice.paid': {
+          const invoice = event.data.object as any;
+          const customerEmail = invoice.customer_email;
+          console.log('Fatura paga:', invoice.id, customerEmail);
+          if (customerEmail) {
+            const snapshot = await db.collection('users').where('email', '==', customerEmail).limit(1).get();
+            if (!snapshot.empty) {
+              await snapshot.docs[0].ref.update({
+                subscriptionStatus: 'active',
+                lastPaymentAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+            }
+          }
+          break;
+        }
+
+        case 'customer.subscription.updated': {
+          const sub = event.data.object as any;
+          console.log('Assinatura atualizada:', sub.id, sub.status);
+          break;
+        }
+
+        case 'customer.subscription.deleted': {
+          const sub = event.data.object as any;
+          console.log('Assinatura cancelada:', sub.id);
+          const snapshot = await db.collection('users').where('subscriptionId', '==', sub.id).limit(1).get();
+          if (!snapshot.empty) {
+            await snapshot.docs[0].ref.update({
+              subscriptionStatus: 'canceled',
+              canceledAt: admin.firestore.FieldValue.serverTimestamp(),
+            });
+          }
+          break;
+        }
+
+        case 'invoice.payment_failed': {
+          const invoice = event.data.object as any;
+          console.log('Pagamento falhou:', invoice.id, invoice.customer_email);
+          break;
+        }
+
+        default:
+          console.log('Evento não tratado:', event.type);
+      }
+
+      res.json({ received: true });
+    } catch (error: any) {
+      console.error('Erro ao processar webhook:', error);
+      res.status(500).json({ error: 'Webhook handler failed' });
+    }
+  });
+
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
@@ -82,6 +193,14 @@ async function startServer() {
         mode: 'subscription',
         success_url: `${baseUrl}/dashboard?success=true`,
         cancel_url: `${baseUrl}/planos?canceled=true`,
+        metadata: {
+          planId: priceId,
+        },
+        subscription_data: {
+          metadata: {
+            planId: priceId,
+          },
+        },
       });
 
       console.log('Session created:', session.id);
