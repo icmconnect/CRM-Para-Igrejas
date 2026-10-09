@@ -25,26 +25,20 @@ async function startServer() {
       const serviceAccountEnv = process.env.FIREBASE_SERVICE_ACCOUNT;
       if (serviceAccountEnv) {
         const serviceAccount = JSON.parse(serviceAccountEnv);
+        console.log('🔍 Iniciando Firebase Admin. Projeto:', serviceAccount.project_id);
         admin.initializeApp({
           credential: admin.credential.cert(serviceAccount),
+          projectId: serviceAccount.project_id,
         });
-        console.log('✅ Firebase Admin inicializado via env var');
+        console.log('✅ Firebase Admin inicializado. Projeto:', serviceAccount.project_id);
+        
+        const testDb = admin.firestore();
+        console.log('✅ Firestore client criado. Database:', (testDb as any).databaseId || '(default)');
       } else {
-        // Fallback: usar o config do applet
-        const fs = await import('fs');
-        const configPath = path.join(__dirname, 'firebase-applet-config.json');
-        if (fs.existsSync(configPath)) {
-          const firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-          admin.initializeApp({
-            projectId: firebaseConfig.projectId,
-          });
-          console.log('⚠️ Firebase Admin inicializado com projectId apenas (pode falhar em Firestore)');
-        } else {
-          admin.initializeApp();
-        }
+        console.error('❌ FIREBASE_SERVICE_ACCOUNT não configurado');
       }
-    } catch (e) {
-      console.error('❌ Firebase Admin init error:', e);
+    } catch (e: any) {
+      console.error('❌ Firebase Admin init error:', e.message);
     }
   }
 
@@ -226,11 +220,12 @@ async function startServer() {
 
       res.json({ received: true });
     } catch (error: any) {
-      console.error('❌ Erro detalhado no webhook:', {
+      console.error('❌ Erro no webhook:', {
         message: error.message,
         code: error.code,
-        stack: error.stack,
-        eventType: event.type
+        details: error.details,
+        eventType: event.type,
+        stack: error.stack?.substring(0, 500)
       });
       res.status(500).json({ error: 'Webhook handler failed', detail: error.message });
     }
