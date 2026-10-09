@@ -1,16 +1,25 @@
 import { Resend } from 'resend';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+let resendClient: Resend | null = null;
+
+function getResend(): Resend {
+  if (!resendClient) {
+    const apiKey = process.env.RESEND_API_KEY;
+    if (!apiKey) throw new Error('RESEND_API_KEY não configurada');
+    resendClient = new Resend(apiKey);
+  }
+  return resendClient;
+}
 
 export async function enviarEmailBoasVindas(email: string, nome: string, plano: string, needsPasswordSetup?: boolean) {
   try {
     const appUrl = process.env.APP_URL || 'https://icmconnect.com.br';
     const actionUrl = needsPasswordSetup 
-      ? `${appUrl}/recuperar-senha?email=${encodeURIComponent(email)}`
+      ? `${appUrl}/recuperar-senha?email=${encodeURIComponent(email)}&novo=true`
       : `${appUrl}/dashboard`;
     const buttonText = needsPasswordSetup ? 'Definir Minha Senha' : 'Acessar o Sistema';
 
-    await resend.emails.send({
+    await getResend().emails.send({
       from: process.env.RESEND_FROM_EMAIL || 'nao-responda@icmconnect.com.br',
       to: email,
       replyTo: process.env.RESEND_REPLY_TO || 'contato@icmconnect.com.br',

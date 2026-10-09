@@ -9,7 +9,7 @@ import ocrRouter from './api/gemini/ocr';
 import Stripe from 'stripe';
 import { enviarEmailBoasVindas } from './src/utils/emailService';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || '', {
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder', {
   apiVersion: '2025-01-27.acacia' as any,
 });
 
@@ -31,11 +31,17 @@ async function startServer() {
         console.log('✅ Firebase Admin inicializado via env var');
       } else {
         // Fallback: usar o config do applet
-        const firebaseConfig = (await import('./firebase-applet-config.json', { assert: { type: 'json' } })).default;
-        admin.initializeApp({
-          projectId: firebaseConfig.projectId,
-        });
-        console.log('⚠️ Firebase Admin inicializado com projectId apenas (pode falhar em Firestore)');
+        const fs = await import('fs');
+        const configPath = path.join(__dirname, 'firebase-applet-config.json');
+        if (fs.existsSync(configPath)) {
+          const firebaseConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
+          admin.initializeApp({
+            projectId: firebaseConfig.projectId,
+          });
+          console.log('⚠️ Firebase Admin inicializado com projectId apenas (pode falhar em Firestore)');
+        } else {
+          admin.initializeApp();
+        }
       }
     } catch (e) {
       console.error('❌ Firebase Admin init error:', e);

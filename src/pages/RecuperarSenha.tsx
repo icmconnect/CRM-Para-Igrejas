@@ -1,16 +1,27 @@
-import { useState, FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useState, useEffect, FormEvent } from 'react';
+import { useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { sendPasswordResetEmail } from 'firebase/auth';
-import { auth } from '../config/firebase';
+import { collection, query, where, getDocs, updateDoc } from 'firebase/firestore';
+import { auth, db } from '../config/firebase';
 import { Mail, ArrowLeft, Loader2, KeyRound, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 
 export default function RecuperarSenha() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [searchParams] = useSearchParams();
+  const isNovo = searchParams.get('novo') === 'true';
+  const emailParam = searchParams.get('email') || '';
+
+  const [email, setEmail] = useState(emailParam);
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (emailParam) {
+      setEmail(emailParam);
+    }
+  }, [emailParam]);
 
   const handleResetPassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -20,11 +31,29 @@ export default function RecuperarSenha() {
 
     try {
       await sendPasswordResetEmail(auth, email);
+
+      if (isNovo && email) {
+        try {
+          const q = query(collection(db, 'users'), where('email', '==', email.toLowerCase().trim()));
+          const snap = await getDocs(q);
+          if (!snap.empty) {
+            await updateDoc(snap.docs[0].ref, { needsPasswordSetup: false });
+          }
+        } catch (dbErr) {
+          console.warn('Aviso ao atualizar needsPasswordSetup:', dbErr);
+        }
+      }
+
       setSuccess(true);
+      if (isNovo) {
+        setTimeout(() => {
+          navigate('/dashboard');
+        }, 2500);
+      }
     } catch (err: any) {
       console.error('Password reset error:', err);
       if (err.code === 'auth/user-not-found') {
-        setError('Este endereço de e-mail não foi encontrado em nossa base de pastors.');
+        setError('Este endereço de e-mail não foi encontrado em nossa base de pastores.');
       } else if (err.code === 'auth/invalid-email') {
         setError('O endereço de e-mail informado possui formato inválido.');
       } else {
@@ -52,10 +81,12 @@ export default function RecuperarSenha() {
             <KeyRound size={24} />
           </div>
           <h2 className="text-xl sm:text-2xl font-black font-serif text-slate-900 tracking-tight">
-            Recuperar Acesso
+            {isNovo ? 'Crie Sua Senha' : 'Recuperar Acesso'}
           </h2>
           <p className="text-xs text-slate-500 mt-2 font-medium leading-relaxed max-w-sm">
-            Informe seu e-mail cadastrado e enviaremos um link seguro para a redefinição de sua senha de forma imediata.
+            {isNovo
+              ? 'Confirme seu e-mail abaixo para receber o link de criação da sua senha de acesso ao ICM Connect.'
+              : 'Informe seu e-mail cadastrado e enviaremos um link seguro para a redefinição de sua senha de forma imediata.'}
           </p>
         </div>
 
@@ -67,17 +98,19 @@ export default function RecuperarSenha() {
               <div>
                 <h4 className="text-xs font-black text-emerald-800 uppercase tracking-widest">E-mail Enviado!</h4>
                 <p className="text-[11px] text-emerald-700 leading-relaxed mt-2 font-semibold">
-                  Se o e-mail estiver cadastrado, você receberá uma mensagem em breve com instruções detalhadas para criar uma nova senha.
+                  {isNovo
+                    ? 'Enviamos o link para definir sua senha! Redirecionando para o Dashboard...'
+                    : 'Se o e-mail estiver cadastrado, você receberá uma mensagem em breve com instruções detalhadas para criar uma nova senha.'}
                 </p>
               </div>
             </div>
 
             <button
-              onClick={() => navigate('/login')}
+              onClick={() => navigate(isNovo ? '/dashboard' : '/login')}
               className="w-full py-4 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-2xl text-xs tracking-widest uppercase transition-all duration-200 shadow-md flex items-center justify-center gap-2"
             >
               <ArrowLeft size={14} />
-              Ir para o Login
+              {isNovo ? 'Ir para o Dashboard' : 'Ir para o Login'}
             </button>
           </div>
         ) : (
@@ -116,7 +149,7 @@ export default function RecuperarSenha() {
                   Processando...
                 </>
               ) : (
-                'Enviar Link de Recuperação'
+                isNovo ? 'Criar Minha Senha' : 'Enviar Link de Recuperação'
               )}
             </button>
 

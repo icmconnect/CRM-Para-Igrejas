@@ -8,6 +8,7 @@ import { useUser } from '../contexts/UserContext';
 import { Role } from '../types/roles';
 import Modal from '../components/ui/Modal';
 import PlanosCards from '../components/features/PlanosCards';
+import BoasVindasPosCompra from '../components/features/BoasVindasPosCompra';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { startOfMonth, endOfMonth, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -362,6 +363,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-4 sm:space-y-6 min-h-screen bg-slate-50 dark:bg-[#1A1A1A] p-4 sm:p-6 transition-colors">
+      <BoasVindasPosCompra />
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-slate-100">
