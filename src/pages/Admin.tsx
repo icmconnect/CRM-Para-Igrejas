@@ -1,6 +1,5 @@
 import { useState, useEffect, useMemo, FormEvent } from 'react';
 import { collection, onSnapshot, query, orderBy, updateDoc, doc, addDoc, setDoc, Timestamp, where, getDocs, deleteDoc } from 'firebase/firestore';
-import { sendPasswordResetEmail } from 'firebase/auth';
 import { db, auth } from '../config/firebase';
 import { AuditLog } from '../types';
 import { format } from 'date-fns';
@@ -225,7 +224,15 @@ export default function Admin() {
 
   const handleResetarSenha = async (email: string) => {
     try {
-      await sendPasswordResetEmail(auth, email);
+      const response = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.toLowerCase().trim() }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Erro ao enviar e-mail de redefinição.');
+      }
       alert(`Email de redefinição de senha enviado para: ${email}`);
       
       // Registrar auditoria

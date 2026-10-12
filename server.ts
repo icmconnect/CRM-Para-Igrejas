@@ -7,7 +7,7 @@ import cors from 'cors';
 import admin from 'firebase-admin';
 import ocrRouter from './api/gemini/ocr';
 import Stripe from 'stripe';
-import { enviarEmailBoasVindas } from './src/utils/emailService';
+import { enviarEmailBoasVindas, enviarEmailResetSenha } from './src/utils/emailService';
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder', {
   apiVersion: '2025-01-27.acacia' as any,
@@ -319,6 +319,110 @@ async function startServer() {
       res.status(500).json({ error: 'Failed to create checkout session' });
     }
   });
+
+  const handleResetPasswordEndpoint = async (req: express.Request, res: express.Response) => {
+    const { email } = req.body;
+    if (!email || typeof email !== 'string') {
+      return res.status(400).json({ error: 'E-mail é obrigatório.' });
+    }
+
+    const cleanEmail = email.toLowerCase().trim();
+    console.log('📬 Solicitação de reset de senha para:', cleanEmail);
+
+    try {
+      if (!admin.apps.length) {
+        throw new Error('Firebase Admin não está inicializado.');
+      }
+
+      let nome = 'Pastor(a)';
+      let authUserExists = true;
+
+      // 1. Tenta obter o usuário do Firebase Auth
+      try {
+        const userRecord = await admin.auth().getUserByEmail(cleanEmail);
+        if (userRecord.displayName) {
+          nome = userRecord.displayName;
+        }
+      } catch (authErr: any) {
+        if (authErr.code === 'auth/user-not-found') {
+          authUserExists = false;
+        } else {
+          throw authErr;
+        }
+      }
+
+      // 2. Busca dados complementares no Firestore se existirem
+      const db = admin.firestore();
+      let firestoreUserDoc: FirebaseFirestore.DocumentSnapshot | null = null;
+      try {
+        const userSnap = await db.collection('users').where('email', '==', cleanEmail).limit(1).get();
+        if (!userSnap.empty) {
+          firestoreUserDoc = userSnap.docs[0];
+          const data = firestoreUserDoc.data();
+          nome = data?.nome || data?.name || nome;
+        }
+      } catch (dbErr) {
+        console.warn('Aviso ao consultar Firestore para reset de senha:', dbErr);
+      }
+
+      // 3. Se não existe no Auth mas existe no Firestore (compra recente pelo Checkout sem senha criada ainda)
+      if (!authUserExists) {
+        if (firestoreUserDoc) {
+          try {
+            const newAuthUser = await admin.auth().createUser({
+              email: cleanEmail,
+              displayName: nome,
+            });
+            authUserExists = true;
+            await firestoreUserDoc.ref.update({
+              uid: newAuthUser.uid,
+              needsPasswordSetup: false,
+            });
+          } catch (createErr) {
+            console.error('Erro ao provisionar Auth user para checkout pendente:', createErr);
+          }
+        } else {
+          return res.status(404).json({
+            code: 'auth/user-not-found',
+            error: 'Este endereço de e-mail não foi encontrado em nossa base de pastores.'
+          });
+        }
+      }
+
+      // 4. Gera link de redefinição de senha com Firebase Admin
+      const linkReset = await admin.auth().generatePasswordResetLink(cleanEmail);
+
+      // 5. Envia o e-mail personalizado com Resend
+      await enviarEmailResetSenha(cleanEmail, nome, linkReset);
+
+      // 6. Atualiza flag needsPasswordSetup no Firestore se ainda estiver ativa
+      if (firestoreUserDoc) {
+        try {
+          await firestoreUserDoc.ref.update({ needsPasswordSetup: false });
+        } catch (e) {}
+      }
+
+      return res.json({
+        success: true,
+        message: 'E-mail de recuperação enviado com sucesso via Resend.'
+      });
+    } catch (err: any) {
+      console.error('❌ Erro ao processar reset de senha:', err);
+      if (err.code === 'auth/user-not-found') {
+        return res.status(404).json({
+          code: 'auth/user-not-found',
+          error: 'Este endereço de e-mail não foi encontrado em nossa base de pastores.'
+        });
+      }
+      return res.status(500).json({
+        error: 'Erro ao enviar e-mail de recuperação. Tente novamente mais tarde.',
+        details: err.message
+      });
+    }
+  };
+
+  app.post('/api/auth/reset-password', handleResetPasswordEndpoint);
+  app.post('/api/reset-password', handleResetPasswordEndpoint);
 
   // Rotas protegidas solicitadas
   app.post('/api/corrigir-redacao', requireAuth, async (_req, res) => {

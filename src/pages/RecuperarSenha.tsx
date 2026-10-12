@@ -1,8 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { useNavigate, Link, useSearchParams } from 'react-router-dom';
-import { sendPasswordResetEmail } from 'firebase/auth';
 import { collection, query, where, getDocs, updateDoc } from 'firebase/firestore';
-import { auth, db } from '../config/firebase';
+import { db } from '../config/firebase';
 import { Mail, ArrowLeft, Loader2, KeyRound, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
 
@@ -30,7 +29,24 @@ export default function RecuperarSenha() {
     setSuccess(false);
 
     try {
-      await sendPasswordResetEmail(auth, email);
+      const response = await fetch('/api/auth/reset-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.toLowerCase().trim() }),
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        if (data.code === 'auth/user-not-found' || data.error?.includes('não foi encontrado')) {
+          setError('Este endereço de e-mail não foi encontrado em nossa base de pastores.');
+        } else if (data.code === 'auth/invalid-email') {
+          setError('O endereço de e-mail informado possui formato inválido.');
+        } else {
+          setError(data.error || 'Erro ao enviar e-mail de recuperação. Verifique e tente novamente.');
+        }
+        return;
+      }
 
       if (isNovo && email) {
         try {
@@ -52,13 +68,7 @@ export default function RecuperarSenha() {
       }
     } catch (err: any) {
       console.error('Password reset error:', err);
-      if (err.code === 'auth/user-not-found') {
-        setError('Este endereço de e-mail não foi encontrado em nossa base de pastores.');
-      } else if (err.code === 'auth/invalid-email') {
-        setError('O endereço de e-mail informado possui formato inválido.');
-      } else {
-        setError(err.message || 'Erro ao enviar e-mail de recuperação. Verifique e tente novamente.');
-      }
+      setError(err.message || 'Erro ao enviar e-mail de recuperação. Verifique e tente novamente.');
     } finally {
       setLoading(false);
     }
