@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { HashRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { onAuthStateChanged, signOut } from 'firebase/auth';
 import { doc, onSnapshot } from 'firebase/firestore';
@@ -66,6 +66,19 @@ function InstallPrompt({ deferredPrompt, onInstall }: { deferredPrompt: any, onI
       </button>
     </div>
   );
+}
+
+function HashRedirector() {
+  const location = useLocation();
+  useEffect(() => {
+    // Se o usuário acessar uma URL com hash legado como /#/recuperar-senha, normaliza para a rota correspondente
+    if (window.location.hash && window.location.hash.startsWith('#/')) {
+      const hashPath = window.location.hash.slice(1); // remove '#'
+      window.history.replaceState(null, '', hashPath);
+      window.location.href = hashPath;
+    }
+  }, [location]);
+  return null;
 }
 
 export default function App() {
@@ -174,6 +187,7 @@ export default function App() {
           <UserProvider>
             <DataProvider>
               <Router>
+                <HashRedirector />
                 {updateAvailable && <UpdateToast onUpdate={handleUpdate} />}
                 {deferredPrompt && <InstallPrompt deferredPrompt={deferredPrompt} onInstall={handleInstall} />}
                 <Routes>

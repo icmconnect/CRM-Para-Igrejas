@@ -81,11 +81,11 @@ export default function RecuperarSenha() {
             <KeyRound size={24} />
           </div>
           <h2 className="text-xl sm:text-2xl font-black font-serif text-slate-900 tracking-tight">
-            {isNovo ? 'Crie Sua Senha' : 'Recuperar Acesso'}
+            {isNovo ? 'Crie Sua Senha' : 'Recuperar Senha'}
           </h2>
           <p className="text-xs text-slate-500 mt-2 font-medium leading-relaxed max-w-sm">
             {isNovo
-              ? 'Confirme seu e-mail abaixo para receber o link de criação da sua senha de acesso ao ICM Connect.'
+              ? 'Confirme seu e-mail abaixo para definir sua senha de acesso ao ICM Connect.'
               : 'Informe seu e-mail cadastrado e enviaremos um link seguro para a redefinição de sua senha de forma imediata.'}
           </p>
         </div>

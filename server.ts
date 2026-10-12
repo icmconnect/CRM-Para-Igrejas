@@ -97,13 +97,25 @@ async function startServer() {
       switch (event.type) {
         case 'checkout.session.completed': {
           const session = event.data.object as any;
-          const customerEmail = session.customer_details?.email;
-          const subscriptionId = session.subscription;
-          const customerId = session.customer;
           const planId = session.metadata?.planId;
-          const firebaseUid = session.metadata?.firebaseUid;
+          
+          // Filtro: só processar eventos do ICM Connect (que têm planId)
+          if (!planId) {
+            console.log('⏭️ Evento ignorado (não é do ICM Connect):', session.id);
+            return res.json({ received: true, skipped: true });
+          }
+          
+          const customerEmail = session.customer_details?.email || session.customer_email || null;
+          const subscriptionId = session.subscription || null;
+          const customerId = session.customer || null;
+          const firebaseUid = session.metadata?.firebaseUid || null;
 
-          console.log('Checkout concluído:', { customerEmail, subscriptionId, customerId, planId, firebaseUid });
+          console.log('Checkout concluído (ICM Connect):', { customerEmail, subscriptionId, customerId, planId, firebaseUid });
+
+          if (!customerEmail) {
+            console.warn('Sem email no checkout, ignorando');
+            return res.json({ received: true, skipped: true });
+          }
 
           let nomeUsuario = session.customer_details?.name || 'Membro';
           let needsPasswordSetup = false;
@@ -117,9 +129,9 @@ async function startServer() {
             }
             await userRef.update({
               subscriptionStatus: 'active',
-              subscriptionId: subscriptionId,
-              stripeCustomerId: customerId,
-              planId: planId,
+              subscriptionId: subscriptionId || null,
+              stripeCustomerId: customerId || null,
+              planId: planId || 'unknown',
               trialEndsAt: null,
               activatedAt: admin.firestore.FieldValue.serverTimestamp(),
             });
@@ -138,9 +150,9 @@ async function startServer() {
               nomeUsuario = userData.nome || userData.name || nomeUsuario;
               await userDoc.ref.update({
                 subscriptionStatus: 'active',
-                subscriptionId: subscriptionId,
-                stripeCustomerId: customerId,
-                planId: planId,
+                subscriptionId: subscriptionId || null,
+                stripeCustomerId: customerId || null,
+                planId: planId || 'unknown',
                 trialEndsAt: null,
                 activatedAt: admin.firestore.FieldValue.serverTimestamp(),
               });
@@ -151,13 +163,13 @@ async function startServer() {
               await newUserRef.set({
                 uid: newUserRef.id,
                 email: customerEmail.toLowerCase(),
-                nome: nomeUsuario,
+                nome: nomeUsuario || 'Membro',
                 role: 'ADMIN_IGREJA',
                 id_igreja: null,
                 subscriptionStatus: 'active',
-                planId: planId,
-                stripeCustomerId: customerId,
-                subscriptionId: subscriptionId,
+                planId: planId || 'unknown',
+                stripeCustomerId: customerId || null,
+                subscriptionId: subscriptionId || null,
                 needsPasswordSetup: true,
                 createdAt: admin.firestore.FieldValue.serverTimestamp(),
               });
@@ -175,7 +187,7 @@ async function startServer() {
 
         case 'invoice.paid': {
           const invoice = event.data.object as any;
-          const customerEmail = invoice.customer_email;
+          const customerEmail = invoice.customer_email || null;
           console.log('Fatura paga:', invoice.id, customerEmail);
           if (customerEmail) {
             const snapshot = await db.collection('users').where('email', '==', customerEmail).limit(1).get();
@@ -198,12 +210,14 @@ async function startServer() {
         case 'customer.subscription.deleted': {
           const sub = event.data.object as any;
           console.log('Assinatura cancelada:', sub.id);
-          const snapshot = await db.collection('users').where('subscriptionId', '==', sub.id).limit(1).get();
-          if (!snapshot.empty) {
-            await snapshot.docs[0].ref.update({
-              subscriptionStatus: 'canceled',
-              canceledAt: admin.firestore.FieldValue.serverTimestamp(),
-            });
+          if (sub.id) {
+            const snapshot = await db.collection('users').where('subscriptionId', '==', sub.id).limit(1).get();
+            if (!snapshot.empty) {
+              await snapshot.docs[0].ref.update({
+                subscriptionStatus: 'canceled',
+                canceledAt: admin.firestore.FieldValue.serverTimestamp(),
+              });
+            }
           }
           break;
         }
