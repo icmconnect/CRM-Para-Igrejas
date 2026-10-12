@@ -283,7 +283,7 @@ async function startServer() {
           },
         ],
         mode: 'subscription',
-        success_url: `${baseUrl}/dashboard?success=true`,
+        success_url: `${baseUrl}/login?compra=sucesso`,
         cancel_url: `${baseUrl}/planos?canceled=true`,
         metadata: {
           planId: priceId,

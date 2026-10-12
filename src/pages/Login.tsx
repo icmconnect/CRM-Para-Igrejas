@@ -3,17 +3,28 @@ import { auth, db } from '../config/firebase';
 import { doc, setDoc, serverTimestamp, addDoc, collection } from 'firebase/firestore';
 import { Info, Share2, Check, Mail, Lock, UserPlus, LogIn, ArrowLeft } from 'lucide-react';
 import { Logo } from '../components/ui/Logo';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams, useNavigate } from 'react-router-dom';
+import { useAuth } from '../contexts/AuthContext';
 
 export default function Login() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+
   const [copied, setCopied] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (searchParams.get('compra') === 'sucesso' && user) {
+      navigate('/dashboard?success=true');
+    }
+  }, [searchParams, user, navigate]);
 
   const handleCopyLink = () => {
     const url = window.location.origin + window.location.pathname;
@@ -123,6 +134,12 @@ export default function Login() {
 
         {/* Auth Form */}
         <form onSubmit={handleEmailAuth} className="w-full space-y-4">
+          {searchParams.get('compra') === 'sucesso' && !user && (
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-sm font-medium text-center shadow-sm">
+              ✅ Pagamento aprovado! Faça login para acessar.
+            </div>
+          )}
+
           <div className="relative">
             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
             <input
