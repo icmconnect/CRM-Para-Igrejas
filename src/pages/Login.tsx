@@ -139,6 +139,11 @@ export default function Login() {
               ✅ Pagamento aprovado! Faça login para acessar.
             </div>
           )}
+          {searchParams.get('senha') === 'criada' && (
+            <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-2xl text-sm font-medium text-center shadow-sm">
+              ✅ Senha criada com sucesso! Faça login abaixo.
+            </div>
+          )}
 
           <div className="relative">
             <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />

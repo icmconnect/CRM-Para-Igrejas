@@ -105,7 +105,8 @@ async function startServer() {
             return res.json({ received: true, skipped: true });
           }
           
-          const customerEmail = session.customer_details?.email || session.customer_email || null;
+          const rawEmail = session.customer_details?.email || session.customer_email;
+          const customerEmail = rawEmail?.toLowerCase() || null;
           const subscriptionId = session.subscription || null;
           const customerId = session.customer || null;
           const firebaseUid = session.metadata?.firebaseUid || null;
@@ -143,7 +144,7 @@ async function startServer() {
               await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNome, false);
             }
           } else if (customerEmail) {
-            const snapshot = await db.collection('users').where('email', '==', customerEmail).limit(1).get();
+            const snapshot = await db.collection('users').where('email', '==', customerEmail.toLowerCase()).limit(1).get();
             if (!snapshot.empty) {
               const userDoc = snapshot.docs[0];
               const userData = userDoc.data();
@@ -390,7 +391,9 @@ async function startServer() {
       }
 
       // 4. Gera link de redefinição de senha com Firebase Admin
-      const linkReset = await admin.auth().generatePasswordResetLink(cleanEmail);
+      const linkReset = await admin.auth().generatePasswordResetLink(cleanEmail, {
+        url: 'https://icmconnect.com.br/login?senha=criada',
+      });
 
       // 5. Envia o e-mail personalizado com Resend
       await enviarEmailResetSenha(cleanEmail, nome, linkReset);
