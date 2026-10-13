@@ -171,7 +171,8 @@ export default function CadastroIgreja() {
       console.error('Google register error', err);
       setError('Erro de autenticação com o Google. Tente com e-mail e senha.');
     } finally {
-      setLoading(false);
+      // Garantir que o loading seja limpo em no máximo 5 segundos
+      setTimeout(() => setLoading(false), 5000);
     }
   };
 

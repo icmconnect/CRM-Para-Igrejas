@@ -39,6 +39,11 @@ export default function ProtectedRoute({ children, nivelMinimo, fallback }: Prot
     return <div className="min-h-screen w-full flex items-center justify-center bg-slate-50">Acesso negado. Por favor, faça login.</div>;
   }
 
+  // Verificar se precisa de onboarding
+  if (!userRole.id_igreja && userRole.role !== Role.MASTER && window.location.pathname !== '/cadastro-igreja' && window.location.pathname !== '/configuracoes') {
+    return <Navigate to="/cadastro-igreja" replace />;
+  }
+
   // 3. Se possui permissão, renderizar children normalmente
   if (temPermissao(nivelMinimo)) {
     return <>{children}</>;

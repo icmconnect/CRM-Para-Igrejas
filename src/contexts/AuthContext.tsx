@@ -225,13 +225,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => unsubscribe();
   }, []);
 
-  // Onboarding Redirection
-  useEffect(() => {
-    if (!loading && user && userRole && !userRole.id_igreja && userRole.role !== Role.MASTER && window.location.pathname !== '/cadastro-igreja' && window.location.pathname !== '/configuracoes') {
-      window.location.href = '/cadastro-igreja';
-    }
-  }, [loading, user, userRole]);
-
   // MASTER = 100, ADMIN_IGREJA = 80, EDITOR = 50, TESTADOR = 30, BLOQUEADO = 0
   const temPermissao = (nivelMinimo: Role): boolean => {
     if (!userRole) return false;
