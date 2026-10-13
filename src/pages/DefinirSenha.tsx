@@ -9,10 +9,16 @@ export default function DefinirSenha() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   
-  const oobCode = searchParams.get('oobCode');
+  const isNovo = searchParams.get('novo') === 'true';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    
+    if (isNovo) {
+        setError('Por favor, utilize o fluxo de "Esqueci minha senha" na tela de login para definir sua senha de acesso.');
+        return;
+    }
+
     if (!oobCode) {
       setError('Link inválido ou expirado.');
       return;
@@ -33,7 +39,7 @@ export default function DefinirSenha() {
     }
   };
 
-  if (!oobCode) {
+  if (!oobCode && !isNovo) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
         <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 max-w-md w-full text-center">
@@ -49,7 +55,7 @@ export default function DefinirSenha() {
       <div className="bg-white p-8 rounded-2xl shadow-sm border border-gray-100 max-w-md w-full">
         <div className="text-center mb-8">
           <img src="https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Landing_Page__Login_transparente.png" alt="ICM Connect" className="w-40 mx-auto" />
-          <h1 className="text-2xl font-bold text-gray-900 mt-6">Definir nova senha</h1>
+          <h1 className="text-2xl font-bold text-gray-900 mt-6">{isNovo ? 'Definir Senha' : 'Definir nova senha'}</h1>
         </div>
         
         <form onSubmit={handleSubmit} className="space-y-4">

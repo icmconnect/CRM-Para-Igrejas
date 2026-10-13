@@ -193,7 +193,8 @@ export default function App() {
                 {updateAvailable && <UpdateToast onUpdate={handleUpdate} />}
                 {deferredPrompt && <InstallPrompt deferredPrompt={deferredPrompt} onInstall={handleInstall} />}
                 <Routes>
-                  <Route path="/cadastro" element={user ? <Navigate to="/boas-vindas" /> : <CadastroIgreja />} />
+                  <Route path="/cadastro-igreja" element={user ? <Navigate to="/boas-vindas" /> : <CadastroIgreja />} />
+                  <Route path="/cadastro" element={<Navigate to="/cadastro-igreja" replace />} />
                   <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
                   <Route path="/recuperar-senha" element={<RecuperarSenha />} />
                   <Route path="/definir-senha" element={<DefinirSenha />} />

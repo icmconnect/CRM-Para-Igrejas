@@ -227,7 +227,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Onboarding Redirection
   useEffect(() => {
-    if (!loading && user && userRole && !userRole.id_igreja && userRole.role !== Role.MASTER && window.location.pathname !== '/cadastro-igreja') {
+    if (!loading && user && userRole && !userRole.id_igreja && userRole.role !== Role.MASTER && window.location.pathname !== '/cadastro-igreja' && window.location.pathname !== '/configuracoes') {
       window.location.href = '/cadastro-igreja';
     }
   }, [loading, user, userRole]);
