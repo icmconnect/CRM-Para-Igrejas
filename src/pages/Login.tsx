@@ -14,7 +14,7 @@ export default function Login() {
   const { user } = useAuth();
 
   const [copied, setCopied] = useState(false);
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(searchParams.get('email') || '');
   const [password, setPassword] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
   const [error, setError] = useState('');
@@ -135,8 +135,22 @@ export default function Login() {
         {/* Auth Form */}
         <form onSubmit={handleEmailAuth} className="w-full space-y-4">
           {searchParams.get('compra') === 'sucesso' && !user && (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-2xl text-sm font-medium text-center shadow-sm">
-              ✅ Pagamento aprovado! Faça login para acessar.
+            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-6 rounded-2xl mb-6 text-sm shadow-sm space-y-4">
+              <p className="font-bold text-center">✅ Pagamento aprovado!</p>
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={() => navigate(`/recuperar-senha?email=${email}&novo=true`)}
+                  className="bg-[#C59B4B] hover:bg-[#b08a3d] text-white font-bold py-3 px-4 rounded-xl transition-all"
+                >
+                  ✅ Criar Minha Senha Agora
+                </button>
+                <button
+                  onClick={() => navigate('/login')}
+                  className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-3 px-4 rounded-xl transition-all"
+                >
+                  Já tenho senha - Fazer Login
+                </button>
+              </div>
             </div>
           )}
           {searchParams.get('senha') === 'criada' && (

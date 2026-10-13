@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import PlanosCards from '../components/features/PlanosCards';
 import { Logo } from '../components/ui/Logo';
@@ -11,6 +11,14 @@ import {
 export default function LandingPage() {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = 'unset';
+    }
+  }, [mobileMenuOpen]);
 
   // FAQ State
   const [faqOpenIdx, setFaqOpenIdx] = useState<number | null>(null);
@@ -62,18 +70,18 @@ export default function LandingPage() {
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-[#C59B4B]/20 scroll-smooth">
       {/* HEADER / NAVIGATION BAR */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm">
-        <div className="flex items-center justify-between w-full max-w-7xl mx-auto px-6 h-20">
+        <div className="flex items-center justify-between w-full max-w-7xl mx-auto px-6 h-20 flex-nowrap">
           <div className="flex items-center gap-3">
             <img src="https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Sidebar__Menu__Rodap%C3%A9_transparente.png" alt="ICM Connect" className="w-64 sm:w-72 lg:w-80 h-auto object-contain" />
           </div>
 
           {/* Desktop Nav */}
-          <nav className="hidden lg:flex items-center gap-8 text-sm font-medium text-slate-700">
+          <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-700">
             <a href="#funcionalidades" className="hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Funcionalidades</a>
             <a href="#como-funciona" className="hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Como Funciona</a>
             <a href="#planos" className="hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Planos</a>
-            <a href="#depoimentos" className="hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Depoimentos</a>
-            <a href="#faq" className="hover:text-[#1E3A8A] transition-colors whitespace-nowrap">FAQ</a>
+            <a href="#depoimentos" className="hidden lg:block hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Depoimentos</a>
+            <a href="#faq" className="hidden lg:block hover:text-[#1E3A8A] transition-colors whitespace-nowrap">FAQ</a>
             <Link 
               to="/login" 
               className="text-slate-500 hover:text-slate-700 transition-colors whitespace-nowrap"
@@ -102,72 +110,20 @@ export default function LandingPage() {
 
         {/* Mobile Nav Dropdown */}
         {mobileMenuOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 bg-white/95 backdrop-blur-md px-4 py-24 space-y-6 animate-in fade-in duration-300">
-            <div className="flex justify-between items-center mb-6">
-              <Logo variant="horizontal" className="h-12 w-auto" />
-              <button onClick={() => setMobileMenuOpen(false)} className="p-2 text-slate-600">
-                <X size={24} />
-              </button>
-            </div>
-            <a 
-              href="#diferenciais"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-left text-xs font-bold uppercase tracking-wider text-slate-700"
-            >
-              Diferenciais
-            </a>
-            <a 
-              href="#funcionalidades"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-left text-xs font-bold uppercase tracking-wider text-slate-700"
-            >
-              Funcionalidades
-            </a>
-            <a 
-              href="#como-funciona"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-left text-xs font-bold uppercase tracking-wider text-slate-700"
-            >
-              Como Funciona
-            </a>
-            <a 
-              href="#planos"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-left text-xs font-bold uppercase tracking-wider text-slate-700"
-            >
-              Planos
-            </a>
-            <a 
-              href="#depoimentos"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-left text-xs font-bold uppercase tracking-wider text-slate-700"
-            >
-              Depoimentos
-            </a>
-            <a 
-              href="#faq"
-              onClick={() => setMobileMenuOpen(false)}
-              className="block w-full text-left text-xs font-bold uppercase tracking-wider text-slate-700"
-            >
-              FAQ
-            </a>
-            <hr className="border-slate-100" />
-            <div className="flex flex-col gap-3">
-              <Link 
-                to="/login"
-                className="text-center text-xs font-bold tracking-wider uppercase text-slate-600 py-3 block"
-              >
-                Já tenho acesso
-              </Link>
-              <button
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  handleAgendarDemo();
-                }}
-                className="w-full bg-[#C59B4B] hover:bg-[#B48A3A] text-white font-bold text-xs py-4 rounded-xl uppercase tracking-wider text-center shadow-md"
-              >
-                Agendar Demonstração
-              </button>
+          <div className="lg:hidden fixed inset-0 z-[60] bg-white px-4 py-8 flex flex-col items-center justify-center space-y-6">
+            <button onClick={() => setMobileMenuOpen(false)} className="absolute top-6 right-6 p-2 text-slate-600">
+              <X size={32} />
+            </button>
+            <Logo variant="horizontal" className="h-12 w-auto mb-8" />
+            <a href="#diferenciais" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Diferenciais</a>
+            <a href="#funcionalidades" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Funcionalidades</a>
+            <a href="#como-funciona" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Como Funciona</a>
+            <a href="#planos" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Planos</a>
+            <a href="#depoimentos" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Depoimentos</a>
+            <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">FAQ</a>
+            <div className="flex flex-col gap-3 w-full max-w-xs mt-6">
+              <Link to="/login" className="text-center text-sm font-bold tracking-wider uppercase text-slate-600 py-3 block">Já tenho acesso</Link>
+              <button onClick={() => { setMobileMenuOpen(false); handleAgendarDemo(); }} className="w-full bg-[#C59B4B] hover:bg-[#B48A3A] text-white font-bold text-sm py-4 rounded-xl shadow-md">Agendar Demonstração</button>
             </div>
           </div>
         )}

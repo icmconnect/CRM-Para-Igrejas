@@ -1,5 +1,5 @@
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, DollarSign, LogOut, Download, Calendar, FileText, Shield, Bell, Moon, Sun } from 'lucide-react';
+import { LayoutDashboard, Users, DollarSign, LogOut, Download, Calendar, FileText, Shield, Bell, Moon, Sun, X, Menu, Settings } from 'lucide-react';
 import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
 import { db, auth } from '../../config/firebase';
 import { signOut } from 'firebase/auth';
@@ -131,6 +131,7 @@ export default function Layout() {
   const location = useLocation();
   const navigate = useNavigate();
   const { igreja, userRole, assumedIgrejaId, assumeIgreja } = useAuth();
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const currentUser = auth.currentUser;
   const [nomeIgreja, setNomeIgreja] = useState<string>('');
 
@@ -240,6 +241,7 @@ export default function Layout() {
     { path: '/financeiro', icon: DollarSign, label: 'Financeiro' },
     { path: '/eventos', icon: Calendar, label: 'Eventos' },
     { path: '/relatorios', icon: FileText, label: 'Relatórios' },
+    { path: '/configuracoes', icon: Settings, label: 'Configurações' },
   ];
 
   if (currentUser?.email === 'gustavomacedo.consultor@gmail.com') {
@@ -256,8 +258,11 @@ export default function Layout() {
           </button>
         </div>
       )}
-      {/* Desktop Sidebar */}
-      <nav className={`hidden md:flex w-72 bg-white dark:bg-slate-800 border-r border-primary-200/30 dark:border-slate-700 flex-col h-screen sticky top-0 shadow-sm transition-colors duration-200 ${assumedIgrejaId ? 'mt-8' : ''}`}>
+      {/* Desktop & Mobile Drawer Sidebar */}
+      <nav className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-800 border-r border-primary-200/30 dark:border-slate-700 flex flex-col h-screen shadow-sm transition-transform duration-300 z-50 md:sticky md:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} ${assumedIgrejaId ? 'mt-8' : ''}`}>
+        <button onClick={() => setIsSidebarOpen(false)} className="md:hidden absolute top-4 right-4 p-2 text-slate-500">
+          <X size={24} />
+        </button>
         <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex flex-col items-center text-center">
           <Logo variant="vertical" className="h-32 sm:h-40 w-auto object-contain mx-auto" />
         </div>
@@ -297,7 +302,9 @@ export default function Layout() {
       <main className={`flex-1 flex flex-col pb-24 md:pb-0 overflow-y-auto h-screen w-full relative ${assumedIgrejaId ? 'mt-8' : ''}`}>
         {/* Top Bar with Notifications */}
         <div className="sticky top-0 z-40 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between transition-colors duration-200">
-          <div className="w-8 md:hidden"></div> {/* Placeholder para alinhar o título */}
+          <button onClick={() => setIsSidebarOpen(true)} className="md:hidden p-2 text-slate-600 dark:text-slate-200">
+            <Menu size={24} />
+          </button>
           <h1 className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate mx-2 text-center flex-1">
             {nomeIgreja || '...'}
           </h1>
@@ -320,10 +327,14 @@ export default function Layout() {
           <Logo variant="horizontal" className="h-10 sm:h-12 w-auto mb-2 object-contain" />
           <p className="text-[10px] text-slate-400 font-medium">Gestão Profissional para Igrejas</p>
         </footer>
+        {/* Overlay */}
+        {isSidebarOpen && (
+          <div className="md:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setIsSidebarOpen(false)} />
+        )}
       </main>
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center h-20 px-2 z-50 pb-safe shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.05)]">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center h-20 px-2 z-40 pb-safe shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.05)]">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;
           return (

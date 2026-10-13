@@ -20,9 +20,11 @@ import LandingPage from './pages/LandingPage';
 import CadastroIgreja from './pages/CadastroIgreja';
 import BoasVindas from './pages/BoasVindas';
 import RecuperarSenha from './pages/RecuperarSenha';
+import DefinirSenha from './pages/DefinirSenha';
 import ContaSuspensa from './pages/ContaSuspensa';
 import Planos from './pages/Planos';
 import AdminDebug from './pages/AdminDebug';
+import Configuracoes from './pages/Configuracoes';
 import { DataProvider } from './contexts/DataContext';
 import { UserProvider } from './contexts/UserContext';
 import { AuthProvider } from './contexts/AuthContext';
@@ -194,6 +196,7 @@ export default function App() {
                   <Route path="/cadastro" element={user ? <Navigate to="/boas-vindas" /> : <CadastroIgreja />} />
                   <Route path="/login" element={user ? <Navigate to="/" /> : <Login />} />
                   <Route path="/recuperar-senha" element={<RecuperarSenha />} />
+                  <Route path="/definir-senha" element={<DefinirSenha />} />
                   <Route path="/planos" element={<Planos />} />
                   <Route path="/suspenso" element={user ? <ContaSuspensa /> : <Navigate to="/login" />} />
                   <Route path="/admin/debug-tenant" element={<AdminDebug />} />
@@ -225,6 +228,11 @@ export default function App() {
                       <Route path="admin" element={
                         <ProtectedRoute nivelMinimo={Role.MASTER}>
                           <Admin />
+                        </ProtectedRoute>
+                      } />
+                      <Route path="configuracoes" element={
+                        <ProtectedRoute nivelMinimo={Role.ADMIN_IGREJA}>
+                          <Configuracoes />
                         </ProtectedRoute>
                       } />
                     </Route>

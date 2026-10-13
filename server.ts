@@ -284,7 +284,7 @@ async function startServer() {
           },
         ],
         mode: 'subscription',
-        success_url: `${baseUrl}/login?compra=sucesso`,
+        success_url: `${baseUrl}/login?compra=sucesso&email=${customerEmail || ''}`,
         cancel_url: `${baseUrl}/planos?canceled=true`,
         metadata: {
           planId: priceId,
@@ -393,6 +393,7 @@ async function startServer() {
       // 4. Gera link de redefinição de senha com Firebase Admin
       const linkReset = await admin.auth().generatePasswordResetLink(cleanEmail, {
         url: 'https://icmconnect.com.br/login?senha=criada',
+        handleCodeInApp: false,
       });
 
       // 5. Envia o e-mail personalizado com Resend
