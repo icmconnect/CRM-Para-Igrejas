@@ -1,360 +1,81 @@
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, DollarSign, LogOut, Download, Calendar, FileText, Shield, Bell, Moon, Sun, X, Menu, Settings } from 'lucide-react';
-import { doc, getDoc, collection, query, where, getDocs } from 'firebase/firestore';
-import { db, auth } from '../../config/firebase';
-import { signOut } from 'firebase/auth';
-import { useEffect, useState, useRef } from 'react';
-import { Logo } from '../ui/Logo';
-import ThemeSwitcher from './ThemeSwitcher';
-import { useData } from '../../contexts/DataContext';
-import { useAuth } from '../../contexts/AuthContext';
-import { useTheme } from '../../contexts/ThemeContext';
-import TrialBanner from './TrialBanner';
+import React from "react";
+import { Outlet, NavLink, useLocation } from "react-router-dom";
+import { motion, AnimatePresence } from "motion/react";
+// Importe seus ícones e componentes existentes aqui
+// import { ThemeSwitcher } from './ThemeSwitcher';
+// import { TrialBanner } from './TrialBanner';
 
-function NotificationsDropdown() {
-  const { membros, financeiro, eventos } = useData();
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+const navItems = [
+  { path: "/", label: "Dashboard", icon: "📊" },
+  { path: "/membros", label: "Membros", icon: "👥" },
+  { path: "/financeiro", label: "Financeiro", icon: "💰" },
+  { path: "/eventos", label: "Eventos", icon: "📅" },
+  { path: "/configuracoes", label: "Configurações", icon: "⚙️" },
+];
 
-  useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  const today = new Date();
-  today.setHours(0,0,0,0);
-  const nextWeek = new Date(today);
-  nextWeek.setDate(today.getDate() + 7);
-
-  // 1. Pagamentos Pendentes (Inadimplentes)
-  const inadimplentes = membros.filter(m => {
-    return !financeiro.some(f => 
-      f.id_membro === m.id && 
-      f.tipo === 'Entrada' &&
-      new Date(f.data).getMonth() === currentMonth &&
-      new Date(f.data).getFullYear() === currentYear
-    );
-  });
-
-  // 2. Trabalhos/Eventos Pendentes
-  const eventosProximos = eventos.filter(e => {
-    const eventDate = new Date(e.data);
-    return eventDate >= today && eventDate <= nextWeek;
-  });
-
-  // 3. Aniversariantes do Mês
-  const aniversariantes = membros.filter(m => {
-    if (!m.nascimento) return false;
-    const [, month] = m.nascimento.split('-');
-    return parseInt(month) - 1 === currentMonth;
-  });
-
-  const totalNotifications = inadimplentes.length + eventosProximos.length + aniversariantes.length;
-
-  return (
-    <div className="relative" ref={dropdownRef}>
-      <button onClick={() => setIsOpen(!isOpen)} className="relative p-2 text-slate-600 hover:bg-slate-100 rounded-full transition-colors">
-        <Bell size={24} />
-        {totalNotifications > 0 && (
-          <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-red-500 rounded-full border-2 border-white"></span>
-        )}
-      </button>
-
-      {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 bg-white rounded-2xl shadow-xl border border-slate-100 z-50 overflow-hidden">
-          <div className="p-4 border-b border-slate-100 bg-slate-50">
-            <h3 className="font-bold text-slate-800">Notificações</h3>
-          </div>
-          <div className="max-h-96 overflow-y-auto">
-            {totalNotifications === 0 ? (
-              <div className="p-4 text-center text-sm text-slate-500">Nenhuma notificação no momento.</div>
-            ) : (
-              <div className="divide-y divide-slate-100">
-                {inadimplentes.length > 0 && (
-                  <Link to="/membros" onClick={() => setIsOpen(false)} className="block p-4 hover:bg-slate-50 transition-colors">
-                    <div className="flex items-start">
-                      <div className="bg-red-100 text-red-600 p-2 rounded-lg mr-3">
-                        <DollarSign size={16} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-slate-800">{inadimplentes.length} Pagamentos Pendentes</p>
-                        <p className="text-xs text-slate-500 mt-0.5">Membros que ainda não contribuíram este mês.</p>
-                      </div>
-                    </div>
-                  </Link>
-                )}
-                {eventosProximos.length > 0 && (
-                  <Link to="/eventos" onClick={() => setIsOpen(false)} className="block p-4 hover:bg-slate-50 transition-colors">
-                    <div className="flex items-start">
-                      <div className="bg-primary-100 text-primary-600 p-2 rounded-lg mr-3">
-                        <Calendar size={16} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-slate-800">{eventosProximos.length} Trabalhos Pendentes</p>
-                        <p className="text-xs text-slate-500 mt-0.5">Eventos agendados para os próximos 7 dias.</p>
-                      </div>
-                    </div>
-                  </Link>
-                )}
-                {aniversariantes.length > 0 && (
-                  <Link to="/membros" onClick={() => setIsOpen(false)} className="block p-4 hover:bg-slate-50 transition-colors">
-                    <div className="flex items-start">
-                      <div className="bg-emerald-100 text-emerald-600 p-2 rounded-lg mr-3">
-                        <Users size={16} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-bold text-slate-800">{aniversariantes.length} Aniversariantes do Mês</p>
-                        <p className="text-xs text-slate-500 mt-0.5">Membros celebrando aniversário este mês.</p>
-                      </div>
-                    </div>
-                  </Link>
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-export default function Layout() {
-  const { theme, setTheme, isDark } = useTheme();
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+export function Layout() {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { igreja, userRole, assumedIgrejaId, assumeIgreja } = useAuth();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const currentUser = auth.currentUser;
-  const [nomeIgreja, setNomeIgreja] = useState<string>('');
-
-  useEffect(() => {
-    async function buscarNomeIgreja() {
-      if (userRole?.role === 'MASTER' || userRole?.email === 'gustavomacedo.consultor@gmail.com') {
-        setNomeIgreja('ICM Connect');
-        return;
-      }
-      
-      if (!userRole?.id_igreja) {
-        setNomeIgreja('Sem igreja');
-        return;
-      }
-      
-      try {
-        console.log('🔍 Buscando igreja com ID:', userRole.id_igreja);
-        const igrejaDoc = await getDoc(doc(db, 'igrejas', userRole.id_igreja));
-        
-        if (igrejaDoc.exists()) {
-          const nome = igrejaDoc.data().nome;
-          console.log('✅ Igreja encontrada:', nome);
-          setNomeIgreja(nome);
-        } else {
-          console.warn('⚠️ Igreja não encontrada para ID:', userRole.id_igreja);
-          // Tentar buscar pelo email do usuário
-          const igrejasSnap = await getDocs(
-            query(collection(db, 'igrejas'), where('admin_email', '==', userRole.email))
-          );
-          if (!igrejasSnap.empty) {
-            setNomeIgreja(igrejasSnap.docs[0].data().nome);
-          } else {
-            setNomeIgreja('Igreja não encontrada');
-          }
-        }
-      } catch (error) {
-        console.error('Erro ao buscar igreja:', error);
-        setNomeIgreja('Erro ao carregar');
-      }
-    }
-    
-    if (userRole) {
-      buscarNomeIgreja();
-    }
-  }, [userRole?.id_igreja, userRole?.role, userRole?.email]);
-
-  // Redireção automática se conta estiver suspensa
-  useEffect(() => {
-    if (igreja?.status === 'suspenso' && location.pathname !== '/suspenso') {
-      navigate('/suspenso');
-    }
-  }, [igreja, location.pathname, navigate]);
-
-  useEffect(() => {
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      setDeferredPrompt(e);
-    });
-
-    let wakeLock: any = null;
-    const requestWakeLock = async () => {
-      try {
-        if ('wakeLock' in navigator) {
-          wakeLock = await (navigator as any).wakeLock.request('screen');
-        }
-      } catch (err) {
-        // Wake Lock is not supported or disallowed by permissions policy, which is expected in this environment.
-      }
-    };
-
-    requestWakeLock();
-    const handleVisibilityChange = () => {
-      if (wakeLock !== null && document.visibilityState === 'visible') {
-        requestWakeLock();
-      }
-    };
-    document.addEventListener('visibilitychange', handleVisibilityChange);
-
-    return () => {
-      document.removeEventListener('visibilitychange', handleVisibilityChange);
-      if (wakeLock) wakeLock.release();
-    };
-  }, []);
-
-  const handleInstallClick = async () => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') setDeferredPrompt(null);
-    }
-  };
-
-  useEffect(() => {
-    if (deferredPrompt) {
-      deferredPrompt.prompt();
-      deferredPrompt.userChoice.then((choiceResult: any) => {
-        if (choiceResult.outcome === 'accepted') {
-          setDeferredPrompt(null);
-        }
-      });
-    }
-  }, [deferredPrompt]);
-
-  const navItems = [
-    { path: '/', icon: LayoutDashboard, label: 'Dashboard' },
-    { path: '/membros', icon: Users, label: 'Membros' },
-    { path: '/financeiro', icon: DollarSign, label: 'Financeiro' },
-    { path: '/eventos', icon: Calendar, label: 'Eventos' },
-    { path: '/relatorios', icon: FileText, label: 'Relatórios' },
-    { path: '/configuracoes', icon: Settings, label: 'Configurações' },
-  ];
-
-  if (currentUser?.email === 'gustavomacedo.consultor@gmail.com') {
-    navItems.push({ path: '/admin', icon: Shield, label: 'Admin' });
-  }
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 flex flex-col md:flex-row font-sans text-slate-800 dark:text-slate-100 transition-colors duration-200">
-      {assumedIgrejaId && (
-        <div className="fixed top-0 left-0 w-full bg-primary-500 text-white z-50 py-1 px-4 flex justify-between items-center text-xs font-bold shadow-md">
-          <span>Modo Master: Visualizando dados da igreja {assumedIgrejaId}</span>
-          <button onClick={() => assumeIgreja(null)} className="bg-white text-primary-600 px-3 py-1 rounded hover:bg-primary-50 transition-colors">
-            Sair e Voltar ao Admin
-          </button>
+    <div className="flex h-screen bg-slate-50 dark:bg-slate-900 overflow-hidden">
+      
+      {/* SIDEBAR */}
+      <aside className="w-64 bg-white dark:bg-slate-950 border-r border-slate-200 dark:border-slate-800 flex flex-col relative z-20">
+        <div className="p-6">
+          <h1 className="text-xl font-bold text-slate-800 dark:text-white">ICM Connect</h1>
         </div>
-      )}
-      {/* Desktop & Mobile Drawer Sidebar */}
-      <nav className={`fixed inset-y-0 left-0 w-72 bg-white dark:bg-slate-800 border-r border-primary-200/30 dark:border-slate-700 flex flex-col h-screen shadow-sm transition-transform duration-300 z-50 md:sticky md:translate-x-0 ${isSidebarOpen ? 'translate-x-0' : '-translate-x-full'} ${assumedIgrejaId ? 'mt-8' : ''}`}>
-        <button onClick={() => setIsSidebarOpen(false)} className="md:hidden absolute top-4 right-4 p-2 text-slate-500">
-          <X size={24} />
-        </button>
-        <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex flex-col items-center text-center">
-          <Logo variant="vertical" className="h-32 sm:h-40 w-auto object-contain mx-auto" />
-        </div>
-        <ul className="flex-1 px-4 py-6 space-y-2">
+        
+        <nav className="flex-1 px-4 space-y-2">
           {navItems.map((item) => {
             const isActive = location.pathname === item.path;
             return (
-              <li key={item.path}>
-                <Link
-                  to={item.path}
-                  className={`flex items-center px-4 py-3.5 rounded-xl transition-all duration-200 ${
-                    isActive 
-                      ? 'bg-primary-50 text-primary-600 font-semibold shadow-sm border border-primary-200' 
-                      : 'text-slate-600 hover:bg-slate-50 font-medium'
-                  }`}
-                >
-                  <item.icon className={`mr-3 ${isActive ? 'text-primary-600' : 'text-slate-400'}`} size={22} />
+              <NavLink
+                key={item.path}
+                to={item.path}
+                className="relative flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-colors text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white"
+              >
+                {/* AQUI ESTÁ A MÁGICA DA ANIMAÇÃO DO MENU */}
+                {isActive && (
+                  <motion.div
+                    layoutId="active-nav-pill"
+                    className="absolute inset-0 bg-blue-50 dark:bg-blue-900/30 rounded-lg z-0"
+                    transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-3">
+                  <span>{item.icon}</span>
                   {item.label}
-                </Link>
-              </li>
+                </span>
+              </NavLink>
             );
           })}
-        </ul>
-        <div className="p-4 border-t border-slate-100 space-y-3">
-          {deferredPrompt && (
-            <button onClick={handleInstallClick} className="flex items-center justify-center w-full px-4 py-3 bg-slate-900 text-white rounded-xl hover:bg-slate-800 transition-colors text-sm font-semibold shadow-md">
-              <Download className="mr-2" size={18} /> Instalar App
-            </button>
-          )}
-          <button onClick={() => signOut(auth)} className="flex items-center justify-center w-full px-4 py-3 text-red-700 bg-red-50 rounded-xl hover:bg-red-100 transition-colors text-sm font-semibold">
-            <LogOut className="mr-2" size={18} /> Sair
-          </button>
-        </div>
-      </nav>
+        </nav>
+      </aside>
 
-      {/* Main Content */}
-      <main className={`flex-1 flex flex-col pb-24 md:pb-0 overflow-y-auto h-screen w-full relative ${assumedIgrejaId ? 'mt-8' : ''}`}>
-        {/* Top Bar with Notifications */}
-        <div className="sticky top-0 z-40 bg-slate-50/90 dark:bg-slate-900/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between transition-colors duration-200">
-          <button onClick={() => setIsSidebarOpen(true)} className="md:hidden p-2 text-slate-600 dark:text-slate-200">
-            <Menu size={24} />
-          </button>
-          <h1 className="text-sm font-semibold text-slate-700 dark:text-slate-200 truncate mx-2 text-center flex-1">
-            {nomeIgreja || '...'}
-          </h1>
-          <div className="flex items-center gap-2">
-             <ThemeSwitcher />
+      {/* ÁREA DE CONTEÚDO PRINCIPAL */}
+      <main className="flex-1 flex flex-col relative overflow-y-auto overflow-x-hidden">
+        {/* TOPBAR (Seu componente existente) */}
+        <header className="h-16 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md sticky top-0 z-10 flex items-center justify-between px-6">
+          <div className="text-sm text-slate-500">Bem-vindo de volta</div>
+          {/* <ThemeSwitcher /> */}
+        </header>
 
-             <NotificationsDropdown />
-          </div>
-        </div>
-        
-        {/* Trial Status / Billing Banner */}
-        <TrialBanner />
-
-        <div className="flex-1 max-w-7xl w-full mx-auto p-4 md:p-8">
-          <Outlet />
-        </div>
-        
-        {/* Footer */}
-        <footer className="w-full max-w-7xl mx-auto p-6 flex flex-col items-center justify-center opacity-80 hover:opacity-100 transition-opacity">
-          <Logo variant="horizontal" className="h-10 sm:h-12 w-auto mb-2 object-contain" />
-          <p className="text-[10px] text-slate-400 font-medium">Gestão Profissional para Igrejas</p>
-        </footer>
-        {/* Overlay */}
-        {isSidebarOpen && (
-          <div className="md:hidden fixed inset-0 bg-black/50 z-40" onClick={() => setIsSidebarOpen(false)} />
-        )}
-      </main>
-
-      {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 flex justify-around items-center h-20 px-2 z-40 pb-safe shadow-[0_-10px_15px_-3px_rgba(0,0,0,0.05)]">
-        {navItems.map((item) => {
-          const isActive = location.pathname === item.path;
-          return (
-            <Link
-              key={item.path}
-              to={item.path}
-              className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${
-                isActive ? 'text-primary-600' : 'text-slate-500'
-              }`}
+        {/* AQUI ESTÁ A TRANSIÇÃO DE PÁGINA */}
+        <div className="p-6 flex-1">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={location.pathname}
+              initial={{ opacity: 0, y: 15, filter: "blur(4px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: -15, filter: "blur(4px)" }}
+              transition={{ duration: 0.3, ease: "easeInOut" }}
+              className="h-full"
             >
-              <item.icon size={24} className={isActive ? 'text-primary-600' : 'text-slate-400'} />
-              <span className={`text-[10px] ${isActive ? 'font-bold' : 'font-medium'}`}>{item.label}</span>
-            </Link>
-          );
-        })}
-        <button onClick={() => signOut(auth)} className="flex flex-col items-center justify-center text-red-600">
-          <LogOut size={24} />
-          <span className="text-[10px] font-medium">Sair</span>
-        </button>
-      </nav>
+              <Outlet />
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </main>
     </div>
   );
 }
