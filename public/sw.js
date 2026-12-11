@@ -1,43 +1,39 @@
-const CACHE_NAME = 'aseconnect-v1.0.2';
+// public/sw.js
+const CACHE_NAME = 'icm-connect-v1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cache) => {
-          if (cache !== CACHE_NAME) {
-            console.log('SW: Removendo cache antigo:', cache);
-            return caches.delete(cache);
-          }
-        })
-      );
-    }).then(() => self.clients.claim())
-  );
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('fetch', (event) => {
-  // Let the browser do its default thing
-  // for non-GET requests.
+  // Ignora requisições que não são GET (ex: POST para login)
   if (event.request.method !== 'GET') return;
 
-  // Prevent routing requests like /api or /__ from being cached
-  if (event.request.url.includes('/api/') || event.request.url.includes('/__/')) {
-    return;
-  }
-
   event.respondWith(
-    fetch(event.request).catch(() => {
-      return caches.match(event.request);
+    caches.match(event.request).then((cachedResponse) => {
+      // Retorna do cache se existir, senão vai para a rede
+      if (cachedResponse) {
+        return cachedResponse;
+      }
+      
+      return fetch(event.request).then((networkResponse) => {
+        // Se a resposta da rede for válida, salva no cache
+        if (!networkResponse || networkResponse.status !== 200 || networkResponse.type !== 'basic') {
+          return networkResponse;
+        }
+        const responseToCache = networkResponse.clone();
+        caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, responseToCache);
+        });
+        return networkResponse;
+      }).catch(() => {
+        // Fallback seguro caso a rede falhe (evita o erro de 'Response')
+        return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+      });
     })
   );
 });
