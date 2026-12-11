@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/Button";
+import { Button } from "../components/ui/Button"; // Caminho relativo corrigido
 import { motion } from "motion/react";
 import { useState, useEffect } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
@@ -35,7 +35,6 @@ export default function LandingPage() {
     { q: 'O aplicativo funciona offline no celular?', a: 'Sim, como um PWA moderno, o ICM Connect permite acesso rápido a dados essenciais mesmo em locais com sinal instável de internet.' },
   ];
 
-  // ANIMAÇÕES AVANÇADAS (ESTILO APPLE)
   const fadeUp = {
     hidden: { opacity: 0, y: 40 },
     visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: "easeOut" } }
@@ -46,17 +45,14 @@ export default function LandingPage() {
     visible: { opacity: 1, transition: { staggerChildren: 0.15 } }
   };
 
-  // Efeito 3D de inclinação para os cards
+  // Objeto de hover simplificado
   const cardHover3D = {
-    rest: { scale: 1, y: 0, rotateX: 0, rotateY: 0, boxShadow: "0px 4px 6px rgba(0,0,0,0.05)" },
-    hover: { 
-      scale: 1.03, 
-      y: -8, 
-      rotateX: 2, 
-      rotateY: 2,
-      boxShadow: "0px 20px 30px rgba(0,0,0,0.1)",
-      transition: { type: "spring", stiffness: 300, damping: 20 }
-    }
+    scale: 1.03, 
+    y: -8, 
+    rotateX: 2, 
+    rotateY: 2,
+    boxShadow: "0px 20px 30px rgba(0,0,0,0.1)",
+    transition: { type: "spring", stiffness: 300, damping: 20 }
   };
 
   return (
@@ -85,7 +81,6 @@ export default function LandingPage() {
           </button>
         </div>
 
-        {/* MOBILE MENU */}
         {mobileMenuOpen && (
           <div className="lg:hidden fixed inset-0 z-[60] bg-white px-4 py-8 flex flex-col items-center justify-center space-y-6">
             <button onClick={() => setMobileMenuOpen(false)} className="absolute top-6 right-6 p-2 text-slate-600"><X size={32} /></button>
@@ -140,32 +135,28 @@ export default function LandingPage() {
           </motion.div>
 
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            {/* CARD 1 */}
-            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer" whileHover={cardHover3D.hover}>
+            <motion.div variants={fadeUp} whileHover={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center mb-6 shadow-sm"><Brain size={28} /></div>
                 <h3 className="text-base font-bold text-slate-900 uppercase tracking-wide">IA que lê comprovantes</h3>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Tire foto de recibos e extratos. Nossa IA cadastra automaticamente os lançamentos no Livro Caixa.</p>
               </div>
             </motion.div>
-            {/* CARD 2 */}
-            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer" whileHover={cardHover3D.hover}>
+            <motion.div variants={fadeUp} whileHover={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center mb-6 shadow-sm"><Shield size={28} /></div>
                 <h3 className="text-base font-bold text-slate-900 uppercase tracking-wide">Segurança de banco</h3>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Criptografia AES-256, backup diário em nuvem e conformidade total com a LGPD.</p>
               </div>
             </motion.div>
-            {/* CARD 3 */}
-            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer" whileHover={cardHover3D.hover}>
+            <motion.div variants={fadeUp} whileHover={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center mb-6 shadow-sm"><Building size={28} /></div>
                 <h3 className="text-base font-bold text-slate-900 uppercase tracking-wide">Multi-igrejas nativo</h3>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Federações e Dioceses gerenciam todas as filiais com um único login master.</p>
               </div>
             </motion.div>
-            {/* CARD 4 */}
-            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer" whileHover={cardHover3D.hover}>
+            <motion.div variants={fadeUp} whileHover={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer">
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center mb-6 shadow-sm"><FileText size={28} /></div>
                 <h3 className="text-base font-bold text-slate-900 uppercase tracking-wide">Relatórios com sua identidade</h3>
@@ -185,22 +176,17 @@ export default function LandingPage() {
           </motion.div>
 
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* CARD FINANCEIRO */}
-            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer" whileHover={cardHover3D.hover}>
+            <motion.div variants={fadeUp} whileHover={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer">
               <div className="p-4 bg-[#EFF6FF] text-[#1E3A8A] rounded-2xl w-fit mb-6"><BarChart3 size={24} /></div>
               <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest">Gestão Financeira</h4>
               <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Controle o livro caixa de forma precisa: dízimos de membros, doações, despesas com eventos e manutenções, tudo catalogado com relatórios em PDF.</p>
             </motion.div>
-
-            {/* CARD MEMBROS */}
-            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer" whileHover={cardHover3D.hover}>
+            <motion.div variants={fadeUp} whileHover={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer">
               <div className="p-4 bg-[#EFF6FF] text-[#1E3A8A] rounded-2xl w-fit mb-6"><Users size={24} /></div>
               <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest">Cadastro de Membros</h4>
               <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Ficha completa de membros: data de batismo, cargo eclesiástico, telefone, endereço e histórico de contribuições individuais.</p>
             </motion.div>
-
-            {/* CARD EVENTOS */}
-            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer" whileHover={cardHover3D.hover}>
+            <motion.div variants={fadeUp} whileHover={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer">
               <div className="p-4 bg-[#EFF6FF] text-[#1E3A8A] rounded-2xl w-fit mb-6"><Calendar size={24} /></div>
               <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest">Eventos e Obrigações</h4>
               <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Organize cultos, missas, retiros e congressos anuais. Defina metas financeiras e monte listas de materiais necessários.</p>
@@ -253,7 +239,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* BLOCO DE SEGURANÇA - CORRIGIDO PARA AZUL ESCURO (SLATE-900) */}
+      {/* BLOCO DE SEGURANÇA */}
       <section className="py-20 bg-slate-900 text-white relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}>
@@ -315,7 +301,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* CTA FINAL - CORRIGIDO PARA SLATE-900 */}
+      {/* CTA FINAL */}
       <section className="py-24 bg-slate-900 text-white overflow-hidden relative">
         <div className="absolute right-0 bottom-0 opacity-15 pointer-events-none transform translate-y-1/3 translate-x-1/3">
           <div className="w-[500px] h-[500px] rounded-full border-[30px] border-[#C59B4B]" />
