@@ -1,12 +1,21 @@
-{
-  "projectId": "gen-lang-client-0688119312",
-  "appId": "1:829184726807:web:189741b81c25ab7d440952",
-  "apiKey": "AIzaSyANVUjZ9gOO-pwf4GFVrs6g4Fd4lRS3ogU",
-  "authDomain": "gen-lang-client-0688119312.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-portaldafgestoec-7db51e16-8ff1-4529-a739-acfd1fb3a619",
-  "storageBucket": "gen-lang-client-0688119312.firebasestorage.app",
-  "messagingSenderId": "829184726807",
-  "measurementId": "",
-  "oAuthClientId": "829184726807-huv1c8mgcr4acm7pv878f7dr74hql302.apps.googleusercontent.com",
-  "recaptchaSiteKey": ""
-}
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+// TODO: Add SDKs for Firebase products that you want to use
+// https://firebase.google.com/docs/web/setup#available-libraries
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+const firebaseConfig = {
+  apiKey: "AIzaSyC69xbRy_hYdSQDSMV_D08FoYsYrzg4fgg",
+  authDomain: "crm-igreja-fb786.firebaseapp.com",
+  projectId: "crm-igreja-fb786",
+  storageBucket: "crm-igreja-fb786.firebasestorage.app",
+  messagingSenderId: "375938192266",
+  appId: "1:375938192266:web:2de3f0bbb0da2a22dcee73",
+  measurementId: "G-F2RD56V7EX"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
