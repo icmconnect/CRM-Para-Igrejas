@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { motion } from 'motion/react';
 import { useNavigate, Link } from 'react-router-dom';
 import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
-import { auth } from '../config/firebase'; // Ajuste o caminho se necessário
-import { Button } from '../components/ui/Button'; // Usando caminho relativo para segurança
+import { auth } from '../config/firebase'; 
+import { Button } from '../components/ui/Button'; 
 import { Logo } from '../components/ui/Logo';
 import { Mail, Lock, AlertCircle } from 'lucide-react';
 
@@ -20,7 +20,7 @@ export default function Login() {
     setLoading(true);
     try {
       await signInWithEmailAndPassword(auth, email, password);
-      navigate('/'); // Redireciona para o dashboard após login
+      navigate('/');
     } catch (err: any) {
       console.error(err);
       if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
@@ -39,7 +39,7 @@ export default function Login() {
     const provider = new GoogleAuthProvider();
     try {
       await signInWithPopup(auth, provider);
-      navigate('/'); // Redireciona para o dashboard
+      navigate('/'); 
     } catch (err: any) {
       console.error(err);
       if (err.code === 'auth/unauthorized-domain') {
@@ -47,7 +47,7 @@ export default function Login() {
       } else if (err.code === 'auth/popup-closed-by-user') {
         setError('A janela de login foi fechada antes de concluir.');
       } else {
-        setError('Falha ao autenticar com o Google.');
+        setError('Falha ao autenticar com o Google. Tente novamente.');
       }
     } finally {
       setLoading(false);
@@ -56,13 +56,11 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      {/* Background Decorativo */}
       <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
         <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-3xl opacity-50" />
         <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-amber-50 rounded-full blur-3xl opacity-50" />
       </div>
 
-      {/* O SEGREDO DA ANIMAÇÃO ESTÁ AQUI: motion.div com initial e animate */}
       <motion.div 
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
