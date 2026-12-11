@@ -5,40 +5,26 @@ import { useNavigate, Link } from 'react-router-dom';
 import PlanosCards from '../components/features/PlanosCards';
 import { Logo } from '../components/ui/Logo';
 import { 
-  Shield, Sparkles, Phone, MessageSquare, Menu, X, Check, Globe, HelpCircle, 
-  ChevronDown, ChevronUp, BarChart3, Users, Calendar, Brain, Smartphone, Landmark,
-  ArrowRight, Lock, Building, FileText, CheckCircle
+  Shield, MessageSquare, Menu, X, CheckCircle, 
+  ChevronDown, ChevronUp, BarChart3, Users, Calendar, Brain, 
+  ArrowRight, Building, FileText
 } from 'lucide-react';
 
 export default function LandingPage() {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
-    }
-  }, [mobileMenuOpen]);
-
   const [faqOpenIdx, setFaqOpenIdx] = useState<number | null>(null);
 
+  useEffect(() => {
+    document.body.style.overflow = mobileMenuOpen ? 'hidden' : 'unset';
+  }, [mobileMenuOpen]);
+
   const toggleFaq = (idx: number) => {
-    if (faqOpenIdx === idx) {
-      setFaqOpenIdx(null);
-    } else {
-      setFaqOpenIdx(idx);
-    }
+    setFaqOpenIdx(faqOpenIdx === idx ? null : idx);
   };
 
-  const handleSelectPlano = (planoId: string) => {
-    navigate(`/cadastro?plano=${planoId}`);
-  };
-
-  const handleAgendarDemo = () => {
-    window.open('https://wa.me/5514981570008?text=Olá!%20Gostaria%20de%20agendar%20uma%20demonstração%20completa%20do%20ICM%20Connect.', '_blank');
-  };
+  const handleSelectPlano = (planoId: string) => navigate(`/cadastro?plano=${planoId}`);
+  const handleAgendarDemo = () => window.open('https://wa.me/5514981570008?text=Olá!%20Gostaria%20de%20agendar%20uma%20demonstração%20completa%20do%20ICM%20Connect.', '_blank');
 
   const faqItems = [
     { q: 'Como o ICM Connect protege os dados da minha igreja?', a: 'Utilizamos criptografia AES-256 de padrão militar, servidores em nuvem com backup diário automático e isolamento estrito de dados por igreja (multitenancy com ACL no Firestore).' },
@@ -49,10 +35,10 @@ export default function LandingPage() {
     { q: 'O aplicativo funciona offline no celular?', a: 'Sim, como um PWA moderno, o ICM Connect permite acesso rápido a dados essenciais mesmo em locais com sinal instável de internet.' },
   ];
 
-  // Variantes de Animação
+  // ANIMAÇÕES AVANÇADAS (ESTILO APPLE)
   const fadeUp = {
-    hidden: { opacity: 0, y: 30 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.6 } }
+    hidden: { opacity: 0, y: 40 },
+    visible: { opacity: 1, y: 0, transition: { duration: 0.7, ease: "easeOut" } }
   };
 
   const staggerContainer = {
@@ -60,21 +46,31 @@ export default function LandingPage() {
     visible: { opacity: 1, transition: { staggerChildren: 0.15 } }
   };
 
+  // Efeito 3D de inclinação para os cards
+  const cardHover3D = {
+    rest: { scale: 1, y: 0, rotateX: 0, rotateY: 0, boxShadow: "0px 4px 6px rgba(0,0,0,0.05)" },
+    hover: { 
+      scale: 1.03, 
+      y: -8, 
+      rotateX: 2, 
+      rotateY: 2,
+      boxShadow: "0px 20px 30px rgba(0,0,0,0.1)",
+      transition: { type: "spring", stiffness: 300, damping: 20 }
+    }
+  };
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans selection:bg-[#C59B4B]/20 scroll-smooth">
-      {/* HEADER / NAVIGATION BAR */}
+      
+      {/* HEADER */}
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-slate-100 shadow-sm">
         <div className="flex items-center justify-between w-full max-w-7xl mx-auto px-6 h-20 flex-nowrap">
-          <div className="flex items-center gap-3">
-            <img src="https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Sidebar__Menu__Rodap%C3%A9_transparente.png" alt="ICM Connect" className="w-64 sm:w-72 lg:w-80 h-auto object-contain" />
-          </div>
+          <img src="https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Sidebar__Menu__Rodap%C3%A9_transparente.png" alt="ICM Connect" className="w-64 sm:w-72 lg:w-80 h-auto object-contain" />
 
           <nav className="hidden lg:flex items-center gap-6 text-sm font-medium text-slate-700">
             <a href="#funcionalidades" className="hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Funcionalidades</a>
             <a href="#como-funciona" className="hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Como Funciona</a>
             <a href="#planos" className="hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Planos</a>
-            <a href="#depoimentos" className="hidden lg:block hover:text-[#1E3A8A] transition-colors whitespace-nowrap">Depoimentos</a>
-            <a href="#faq" className="hidden lg:block hover:text-[#1E3A8A] transition-colors whitespace-nowrap">FAQ</a>
             <Link to="/login" className="text-slate-500 hover:text-slate-700 transition-colors whitespace-nowrap">Já Tenho Acesso</Link>
           </nav>
 
@@ -89,6 +85,7 @@ export default function LandingPage() {
           </button>
         </div>
 
+        {/* MOBILE MENU */}
         {mobileMenuOpen && (
           <div className="lg:hidden fixed inset-0 z-[60] bg-white px-4 py-8 flex flex-col items-center justify-center space-y-6">
             <button onClick={() => setMobileMenuOpen(false)} className="absolute top-6 right-6 p-2 text-slate-600"><X size={32} /></button>
@@ -97,7 +94,6 @@ export default function LandingPage() {
             <a href="#funcionalidades" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Funcionalidades</a>
             <a href="#como-funciona" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Como Funciona</a>
             <a href="#planos" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Planos</a>
-            <a href="#depoimentos" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">Depoimentos</a>
             <a href="#faq" onClick={() => setMobileMenuOpen(false)} className="text-lg font-bold text-slate-700">FAQ</a>
             <div className="flex flex-col gap-3 w-full max-w-xs mt-6">
               <Link to="/login" className="text-center text-sm font-bold tracking-wider uppercase text-slate-600 py-3 block">Já tenho acesso</Link>
@@ -107,20 +103,17 @@ export default function LandingPage() {
         )}
       </header>
 
-      {/* 1. HERO SECTION */}
+      {/* HERO SECTION */}
       <section className="relative overflow-hidden py-24 sm:py-32 bg-gradient-to-b from-white via-slate-50 to-slate-100">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-primary-100/20 rounded-full blur-3xl pointer-events-none -z-10" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-[#C59B4B]/5 rounded-full blur-3xl pointer-events-none -z-10" />
         
-        <motion.div 
-          initial="hidden" animate="visible" variants={staggerContainer}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10"
-        >
+        <motion.div initial="hidden" animate="visible" variants={staggerContainer} className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.span variants={fadeUp} className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-black tracking-widest uppercase bg-amber-50 text-[#C59B4B] border border-[#C59B4B]/30 mb-8 shadow-sm">
             ⭐ Escolhido por líderes que não abrem mão de excelência
           </motion.span>
 
           <motion.h1 variants={fadeUp} className="text-3xl sm:text-5xl lg:text-7xl font-serif font-black text-slate-900 tracking-tight max-w-5xl mx-auto leading-tight">
-            A plataforma que Pastores e Padres escolhem para administrar com <span className="text-primary-700 underline decoration-[#C59B4B] decoration-wavy decoration-1">excelência</span>
+            A plataforma que Pastores e Padres escolhem para administrar com <span className="text-[#1E3A8A] underline decoration-[#C59B4B] decoration-wavy decoration-1">excelência</span>
           </motion.h1>
 
           <motion.p variants={fadeUp} className="text-slate-600 text-base sm:text-xl mt-6 max-w-3xl mx-auto leading-relaxed">
@@ -131,50 +124,50 @@ export default function LandingPage() {
             <Button onClick={handleAgendarDemo} className="w-full sm:w-auto bg-[#C59B4B] hover:bg-[#B48A3A] text-white font-black px-10 py-5 rounded-2xl shadow-xl shadow-[#C59B4B]/20 text-xs tracking-widest uppercase flex items-center justify-center gap-2">
               Agendar Demonstração <ArrowRight size={16} />
             </Button>
-            <Button onClick={() => navigate('/cadastro')} variant="secondary" className="w-full sm:w-auto bg-white border border-slate-200 hover:border-primary-700 text-slate-800 font-bold px-8 py-5 rounded-2xl text-xs tracking-widest uppercase flex items-center justify-center gap-2 shadow-sm">
+            <Button onClick={() => navigate('/cadastro')} variant="secondary" className="w-full sm:w-auto bg-white border border-slate-200 hover:border-[#1E3A8A] text-slate-800 font-bold px-8 py-5 rounded-2xl text-xs tracking-widest uppercase flex items-center justify-center gap-2 shadow-sm">
               Começar Teste Grátis de 7 Dias
             </Button>
           </motion.div>
         </motion.div>
       </section>
 
-      {/* 2. DIFERENCIAIS */}
+      {/* DIFERENCIAIS */}
       <section id="diferenciais" className="py-24 bg-white border-y border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={fadeUp} className="text-center max-w-3xl mx-auto mb-16">
             <span className="text-xs font-black tracking-widest text-[#C59B4B] uppercase bg-amber-50 px-3 py-1 rounded-full border border-amber-200">Diferenciais Exclusivos</span>
             <h2 className="text-3xl sm:text-4xl font-serif font-black tracking-tight text-slate-900 mt-3">O sistema mais completo para gestão eclesiástica do Brasil</h2>
-            <p className="text-sm text-slate-500 mt-3 font-medium">Projetado sob rigoroso padrão corporativo para garantir segurança jurídica, transparência financeira e economia de tempo.</p>
           </motion.div>
 
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true, margin: "-100px" }} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <motion.div variants={fadeUp} className="bg-white border border-slate-200 p-8 rounded-3xl hover:shadow-lg transition-all duration-300 shadow-sm flex flex-col justify-between hover:-translate-y-1">
+            {/* CARD 1 */}
+            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer" whileHover={cardHover3D.hover}>
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-[#C59B4B] flex items-center justify-center mb-6 shadow-sm"><Brain size={28} /></div>
+                <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center mb-6 shadow-sm"><Brain size={28} /></div>
                 <h3 className="text-base font-bold text-slate-900 uppercase tracking-wide">IA que lê comprovantes</h3>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Tire foto de recibos e extratos. Nossa IA cadastra automaticamente os lançamentos no Livro Caixa.</p>
               </div>
             </motion.div>
-
-            <motion.div variants={fadeUp} className="bg-white border border-slate-200 p-8 rounded-3xl hover:shadow-lg transition-all duration-300 shadow-sm flex flex-col justify-between hover:-translate-y-1">
+            {/* CARD 2 */}
+            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer" whileHover={cardHover3D.hover}>
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-[#C59B4B] flex items-center justify-center mb-6 shadow-sm"><Shield size={28} /></div>
+                <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center mb-6 shadow-sm"><Shield size={28} /></div>
                 <h3 className="text-base font-bold text-slate-900 uppercase tracking-wide">Segurança de banco</h3>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Criptografia AES-256, backup diário em nuvem e conformidade total com a LGPD.</p>
               </div>
             </motion.div>
-
-            <motion.div variants={fadeUp} className="bg-white border border-slate-200 p-8 rounded-3xl hover:shadow-lg transition-all duration-300 shadow-sm flex flex-col justify-between hover:-translate-y-1">
+            {/* CARD 3 */}
+            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer" whileHover={cardHover3D.hover}>
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-[#C59B4B] flex items-center justify-center mb-6 shadow-sm"><Building size={28} /></div>
+                <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center mb-6 shadow-sm"><Building size={28} /></div>
                 <h3 className="text-base font-bold text-slate-900 uppercase tracking-wide">Multi-igrejas nativo</h3>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Federações e Dioceses gerenciam todas as filiais com um único login master.</p>
               </div>
             </motion.div>
-
-            <motion.div variants={fadeUp} className="bg-white border border-slate-200 p-8 rounded-3xl hover:shadow-lg transition-all duration-300 shadow-sm flex flex-col justify-between hover:-translate-y-1">
+            {/* CARD 4 */}
+            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl flex flex-col justify-between cursor-pointer" whileHover={cardHover3D.hover}>
               <div>
-                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-[#C59B4B] flex items-center justify-center mb-6 shadow-sm"><FileText size={28} /></div>
+                <div className="w-12 h-12 rounded-2xl bg-[#EFF6FF] text-[#1E3A8A] flex items-center justify-center mb-6 shadow-sm"><FileText size={28} /></div>
                 <h3 className="text-base font-bold text-slate-900 uppercase tracking-wide">Relatórios com sua identidade</h3>
                 <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">PDFs profissionais com a logo e o nome da sua igreja em cada página.</p>
               </div>
@@ -183,29 +176,32 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 3. FUNCIONALIDADES */}
+      {/* FUNCIONALIDADES */}
       <section id="funcionalidades" className="py-24 bg-slate-50 border-y border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="text-center max-w-3xl mx-auto mb-16">
-            <span className="text-xs font-black tracking-widest text-primary-700 uppercase">Controle Total</span>
+            <span className="text-xs font-black tracking-widest text-[#1E3A8A] uppercase">Controle Total</span>
             <h2 className="text-3xl sm:text-4xl font-serif font-black tracking-tight text-slate-900 mt-2">Todas as ferramentas que sua Igreja precisa para prosperar</h2>
           </motion.div>
 
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <motion.div variants={fadeUp} className="bg-white border border-slate-200 p-8 rounded-3xl hover:shadow-xl transition-all duration-300">
-              <div className="p-4 bg-primary-50 text-primary-700 rounded-2xl w-fit mb-6"><BarChart3 size={24} /></div>
+            {/* CARD FINANCEIRO */}
+            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer" whileHover={cardHover3D.hover}>
+              <div className="p-4 bg-[#EFF6FF] text-[#1E3A8A] rounded-2xl w-fit mb-6"><BarChart3 size={24} /></div>
               <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest">Gestão Financeira</h4>
               <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Controle o livro caixa de forma precisa: dízimos de membros, doações, despesas com eventos e manutenções, tudo catalogado com relatórios em PDF.</p>
             </motion.div>
 
-            <motion.div variants={fadeUp} className="bg-white border border-slate-200 p-8 rounded-3xl hover:shadow-xl transition-all duration-300">
-              <div className="p-4 bg-primary-50 text-primary-700 rounded-2xl w-fit mb-6"><Users size={24} /></div>
+            {/* CARD MEMBROS */}
+            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer" whileHover={cardHover3D.hover}>
+              <div className="p-4 bg-[#EFF6FF] text-[#1E3A8A] rounded-2xl w-fit mb-6"><Users size={24} /></div>
               <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest">Cadastro de Membros</h4>
               <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Ficha completa de membros: data de batismo, cargo eclesiástico, telefone, endereço e histórico de contribuições individuais.</p>
             </motion.div>
 
-            <motion.div variants={fadeUp} className="bg-white border border-slate-200 p-8 rounded-3xl hover:shadow-xl transition-all duration-300">
-              <div className="p-4 bg-primary-50 text-primary-700 rounded-2xl w-fit mb-6"><Calendar size={24} /></div>
+            {/* CARD EVENTOS */}
+            <motion.div variants={fadeUp} initial="rest" whileHover="hover" animate="rest" custom={cardHover3D} className="bg-white border border-slate-200 p-8 rounded-3xl cursor-pointer" whileHover={cardHover3D.hover}>
+              <div className="p-4 bg-[#EFF6FF] text-[#1E3A8A] rounded-2xl w-fit mb-6"><Calendar size={24} /></div>
               <h4 className="text-sm font-black text-slate-900 uppercase tracking-widest">Eventos e Obrigações</h4>
               <p className="text-xs text-slate-600 mt-3 leading-relaxed font-medium">Organize cultos, missas, retiros e congressos anuais. Defina metas financeiras e monte listas de materiais necessários.</p>
             </motion.div>
@@ -213,7 +209,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 4. COMO FUNCIONA */}
+      {/* COMO FUNCIONA */}
       <section id="como-funciona" className="py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="text-center max-w-3xl mx-auto mb-16">
@@ -225,17 +221,17 @@ export default function LandingPage() {
             <div className="hidden md:block absolute top-1/2 left-[15%] right-[15%] h-0.5 bg-slate-200 -translate-y-1/2 -z-10" />
             
             <motion.div variants={fadeUp} className="text-center flex flex-col items-center">
-              <div className="w-14 h-14 rounded-full bg-primary-900 text-[#C59B4B] font-serif font-black flex items-center justify-center text-lg mb-4 shadow-md ring-8 ring-slate-100">1</div>
+              <motion.div whileHover={{ scale: 1.1, rotate: 5 }} className="w-14 h-14 rounded-full bg-[#1E3A8A] text-white font-serif font-black flex items-center justify-center text-lg mb-4 shadow-md ring-8 ring-slate-100">1</motion.div>
               <h4 className="text-xs font-black uppercase text-slate-900 tracking-wider">Cadastre com Segurança</h4>
               <p className="text-xs text-slate-600 mt-3 max-w-xs leading-relaxed font-medium">Crie sua conta em 1 minuto informando o nome da sua igreja. Sem necessidade de cadastrar cartões de crédito.</p>
             </motion.div>
             <motion.div variants={fadeUp} className="text-center flex flex-col items-center">
-              <div className="w-14 h-14 rounded-full bg-primary-900 text-[#C59B4B] font-serif font-black flex items-center justify-center text-lg mb-4 shadow-md ring-8 ring-slate-100">2</div>
+              <motion.div whileHover={{ scale: 1.1, rotate: 5 }} className="w-14 h-14 rounded-full bg-[#1E3A8A] text-white font-serif font-black flex items-center justify-center text-lg mb-4 shadow-md ring-8 ring-slate-100">2</motion.div>
               <h4 className="text-xs font-black uppercase text-slate-900 tracking-wider">Cadastre sua Comunidade</h4>
               <p className="text-xs text-slate-600 mt-3 max-w-xs leading-relaxed font-medium">Adicione os membros da sua igreja e lance os primeiros dízimos ou ofertas arrecadados no Livro Caixa digital.</p>
             </motion.div>
             <motion.div variants={fadeUp} className="text-center flex flex-col items-center">
-              <div className="w-14 h-14 rounded-full bg-[#C59B4B] text-white font-serif font-black flex items-center justify-center text-lg mb-4 shadow-md ring-8 ring-amber-50">3</div>
+              <motion.div whileHover={{ scale: 1.1, rotate: 5 }} className="w-14 h-14 rounded-full bg-[#C59B4B] text-white font-serif font-black flex items-center justify-center text-lg mb-4 shadow-md ring-8 ring-amber-50">3</motion.div>
               <h4 className="text-xs font-black uppercase text-[#C59B4B] tracking-wider">Aproveite os Benefícios</h4>
               <p className="text-xs text-slate-600 mt-3 max-w-xs leading-relaxed font-medium">Acompanhe o dízimo da igreja, gere balancetes em PDF profissionais, configure obrigações espirituais e controle os materiais.</p>
             </motion.div>
@@ -243,7 +239,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 5. PLANOS */}
+      {/* PLANOS */}
       <section id="planos" className="py-24 bg-slate-50 border-y border-slate-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="text-center max-w-3xl mx-auto mb-12">
@@ -257,65 +253,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 6. DEPOIMENTOS */}
-      <section id="depoimentos" className="py-24 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="text-center max-w-3xl mx-auto mb-16">
-            <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-widest text-[#C59B4B] uppercase bg-amber-50 px-3 py-1 rounded-full border border-amber-200 mb-3"><CheckCircle size={14} className="text-[#C59B4B]" /> Depoimentos verificados</span>
-            <h2 className="text-3xl sm:text-4xl font-serif font-black tracking-tight text-slate-900 mt-2">O que dizem os Líderes parceiros</h2>
-          </motion.div>
-
-          <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <motion.div variants={fadeUp} className="bg-slate-50 border border-slate-200 p-8 rounded-3xl shadow-sm relative flex flex-col justify-between hover:-translate-y-2 transition-transform duration-300">
-              <div>
-                <span className="text-4xl text-[#C59B4B]/30 font-serif absolute top-4 left-6 pointer-events-none">“</span>
-                <p className="text-xs text-slate-700 leading-relaxed font-medium relative z-10 italic mt-4">"A gestão das pastorais e do dízimo paroquial ficou incomparavelmente mais simples e transparente. Conseguimos emitir os relatórios para o Conselho Econômico com agilidade e total clareza."</p>
-              </div>
-              <hr className="my-6 border-slate-200" />
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-[#C59B4B]/20 text-[#C59B4B] font-serif font-black text-base flex items-center justify-center shrink-0">A</div>
-                <div>
-                  <h5 className="text-xs font-black text-slate-900 leading-tight">Padre Antônio Silva</h5>
-                  <span className="text-[10px] text-slate-500 mt-0.5 block font-semibold">Pároco - Paróquia N.S. Aparecida (Campinas/SP)</span>
-                </div>
-              </div>
-            </motion.div>
-
-            <motion.div variants={fadeUp} className="bg-slate-50 border border-slate-200 p-8 rounded-3xl shadow-sm relative flex flex-col justify-between hover:-translate-y-2 transition-transform duration-300">
-              <div>
-                <span className="text-4xl text-[#C59B4B]/30 font-serif absolute top-4 left-6 pointer-events-none">“</span>
-                <p className="text-xs text-slate-700 leading-relaxed font-medium relative z-10 italic mt-4">"O controle das quermesses e festas patronais no módulo de eventos revolucionou nossa comunidade. Acompanhamos as doações e as rendas das barracas em tempo real com facilidade."</p>
-              </div>
-              <hr className="my-6 border-slate-200" />
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-[#C59B4B]/20 text-[#C59B4B] font-serif font-black text-base flex items-center justify-center shrink-0">M</div>
-                <div>
-                  <h5 className="text-xs font-black text-slate-900 leading-tight">Padre Marcelo Ramos</h5>
-                  <span className="text-[10px] text-slate-500 mt-0.5 block font-semibold">Pároco - Paróquia São José (Ribeirão Preto/SP)</span>
-                </div>
-              </div>
-            </motion.div>
-
-            <motion.div variants={fadeUp} className="bg-slate-50 border border-slate-200 p-8 rounded-3xl shadow-sm relative flex flex-col justify-between hover:-translate-y-2 transition-transform duration-300">
-              <div>
-                <span className="text-4xl text-[#C59B4B]/30 font-serif absolute top-4 left-6 pointer-events-none">“</span>
-                <p className="text-xs text-slate-700 leading-relaxed font-medium relative z-10 italic mt-4">"O Portal organizou integralmente a saúde financeira de nossa igreja. Antes anotávamos as doações em cadernos que se perdiam. Hoje prestamos contas à liderança com relatórios profissionais."</p>
-              </div>
-              <hr className="my-6 border-slate-200" />
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-full bg-[#C59B4B]/20 text-[#C59B4B] font-serif font-black text-base flex items-center justify-center shrink-0">M</div>
-                <div>
-                  <h5 className="text-xs font-black text-slate-900 leading-tight">Pastora Maria</h5>
-                  <span className="text-[10px] text-slate-500 mt-0.5 block font-semibold">Pastora - Igreja da Graça (São Paulo/SP)</span>
-                </div>
-              </div>
-            </motion.div>
-          </motion.div>
-        </div>
-      </section>
-
-      {/* 7. SEGURANÇA */}
-      <section className="py-20 bg-primary-900 text-white relative overflow-hidden">
+      {/* BLOCO DE SEGURANÇA - CORRIGIDO PARA AZUL ESCURO (SLATE-900) */}
+      <section className="py-20 bg-slate-900 text-white relative overflow-hidden">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp}>
             <span className="text-xs font-black tracking-widest text-[#C59B4B] uppercase bg-amber-500/20 px-3 py-1 rounded-full border border-[#C59B4B]/35">Blindagem de Dados</span>
@@ -323,22 +262,22 @@ export default function LandingPage() {
           </motion.div>
 
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-left">
-            <motion.div variants={fadeUp} className="bg-primary-800/80 border border-primary-700 p-6 rounded-2xl">
+            <motion.div variants={fadeUp} className="bg-slate-800 border border-slate-700 p-6 rounded-2xl hover:bg-slate-800/80 transition-colors">
               <span className="text-2xl mb-3 block">🔒</span>
               <h4 className="font-bold text-sm uppercase text-[#C59B4B]">Criptografia AES-256</h4>
               <p className="text-xs text-slate-300 mt-1 font-medium">Padrão militar de proteção para todas as informações confidenciais.</p>
             </motion.div>
-            <motion.div variants={fadeUp} className="bg-primary-800/80 border border-primary-700 p-6 rounded-2xl">
+            <motion.div variants={fadeUp} className="bg-slate-800 border border-slate-700 p-6 rounded-2xl hover:bg-slate-800/80 transition-colors">
               <span className="text-2xl mb-3 block">🇧🇷</span>
               <h4 className="font-bold text-sm uppercase text-[#C59B4B]">Servidores no Brasil</h4>
               <p className="text-xs text-slate-300 mt-1 font-medium">Dados armazenados em infraestrutura nacional segura e de alta disponibilidade.</p>
             </motion.div>
-            <motion.div variants={fadeUp} className="bg-primary-800/80 border border-primary-700 p-6 rounded-2xl">
+            <motion.div variants={fadeUp} className="bg-slate-800 border border-slate-700 p-6 rounded-2xl hover:bg-slate-800/80 transition-colors">
               <span className="text-2xl mb-3 block">✓</span>
               <h4 className="font-bold text-sm uppercase text-[#C59B4B]">Conformidade LGPD</h4>
               <p className="text-xs text-slate-300 mt-1 font-medium">Sua igreja em total conformidade com as leis de privacidade de dados.</p>
             </motion.div>
-            <motion.div variants={fadeUp} className="bg-primary-800/80 border border-primary-700 p-6 rounded-2xl">
+            <motion.div variants={fadeUp} className="bg-slate-800 border border-slate-700 p-6 rounded-2xl hover:bg-slate-800/80 transition-colors">
               <span className="text-2xl mb-3 block">💾</span>
               <h4 className="font-bold text-sm uppercase text-[#C59B4B]">Backup diário</h4>
               <p className="text-xs text-slate-300 mt-1 font-medium">Cópias de segurança automáticas em nuvem para garantir que nada se perca.</p>
@@ -347,13 +286,12 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 8. FAQ */}
+      {/* FAQ */}
       <section id="faq" className="py-24 bg-slate-50 border-t border-slate-100">
         <div className="max-w-4xl mx-auto px-4 sm:px-6">
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={fadeUp} className="text-center mb-16">
             <span className="text-xs font-black tracking-widest text-[#C59B4B] uppercase">Esclarecimentos</span>
             <h2 className="text-3xl sm:text-4xl font-serif font-black tracking-tight text-slate-900 mt-2">Perguntas Frequentes</h2>
-            <p className="text-sm text-slate-600 mt-3 font-medium">Tudo o que você precisa saber sobre a segurança e os recursos do ICM Connect.</p>
           </motion.div>
 
           <motion.div initial="hidden" whileInView="visible" viewport={{ once: true }} variants={staggerContainer} className="space-y-4">
@@ -377,8 +315,8 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* 9. CTA FINAL */}
-      <section className="py-24 bg-primary-900 text-white overflow-hidden relative">
+      {/* CTA FINAL - CORRIGIDO PARA SLATE-900 */}
+      <section className="py-24 bg-slate-900 text-white overflow-hidden relative">
         <div className="absolute right-0 bottom-0 opacity-15 pointer-events-none transform translate-y-1/3 translate-x-1/3">
           <div className="w-[500px] h-[500px] rounded-full border-[30px] border-[#C59B4B]" />
         </div>
