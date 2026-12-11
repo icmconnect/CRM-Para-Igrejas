@@ -1,9 +1,6 @@
 import { Outlet, NavLink, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { LayoutDashboard, Users, DollarSign, Calendar, FileText, Settings, LogOut, Menu } from "lucide-react";
-// Ajuste os imports abaixo conforme os seus componentes reais
-// import { ThemeSwitcher } from './ThemeSwitcher';
-// import { useAuth } from '../../contexts/AuthContext';
 
 const navItems = [
   { path: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -14,7 +11,8 @@ const navItems = [
   { path: "/configuracoes", label: "Configurações", icon: Settings },
 ];
 
-export function Layout() {
+// AQUI ESTÁ A CORREÇÃO: Adicionado "default"
+export default function Layout() {
   const location = useLocation();
 
   return (
