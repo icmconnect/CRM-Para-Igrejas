@@ -1,243 +1,161 @@
-import { motion } from "motion/react";
-import { signInWithPopup, GoogleAuthProvider, signInWithEmailAndPassword, createUserWithEmailAndPassword } from 'firebase/auth';
-import { auth, db } from '../config/firebase';
-import { doc, setDoc, serverTimestamp, addDoc, collection } from 'firebase/firestore';
-import { Info, Share2, Check, Mail, Lock, UserPlus, LogIn, ArrowLeft } from 'lucide-react';
+import { useState } from 'react';
+import { motion } from 'motion/react';
+import { useNavigate, Link } from 'react-router-dom';
+import { signInWithEmailAndPassword, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { auth } from '../config/firebase'; // Ajuste o caminho se necessário
+import { Button } from '../components/ui/Button'; // Usando caminho relativo para segurança
 import { Logo } from '../components/ui/Logo';
-import { useState, useEffect } from 'react';
-import React from 'react';
-import { Link, useSearchParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '../contexts/AuthContext';
+import { Mail, Lock, AlertCircle } from 'lucide-react';
 
 export default function Login() {
-  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { user } = useAuth();
-
-  const [copied, setCopied] = useState(false);
-  const [email, setEmail] = useState(searchParams.get('email') || '');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [isRegistering, setIsRegistering] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (searchParams.get('compra') === 'sucesso' && user) {
-      navigate('/dashboard?success=true');
-    }
-  }, [searchParams, user, navigate]);
-
-  const handleCopyLink = () => {
-    const url = window.location.origin + window.location.pathname;
-    navigator.clipboard.writeText(url).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    });
-  };
-
-  const saveUserToFirestore = async (user: any) => {
-    const userDocRef = doc(db, 'users', user.uid);
-    const updateData: any = {
-      uid: user.uid,
-      ultimo_login: serverTimestamp()
-    };
-    if (user.displayName) updateData.nome = user.displayName;
-    if (user.email) updateData.email = user.email;
-    if (user.photoURL) updateData.foto = user.photoURL;
-
-    await setDoc(userDocRef, updateData, { merge: true });
-
+  const handleEmailLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError('');
+    setLoading(true);
     try {
-      const now = new Date();
-      await addDoc(collection(db, 'audit_logs'), {
-        data: now.toISOString(),
-        usuario_email: user.email || 'Desconhecido',
-        acao: 'LOGIN',
-        resumo: `Usuário acessou o sistema às ${now.toLocaleTimeString('pt-BR')}`
-      });
-    } catch (e) {
-      console.error('Erro ao registrar log de login', e);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    const provider = new GoogleAuthProvider();
-    try {
-      setLoading(true);
-      const result = await signInWithPopup(auth, provider);
-      await saveUserToFirestore(result.user);
-    } catch (error: any) {
-      console.error('Login failed', error);
-      setError('Falha ao entrar com Google.');
+      await signInWithEmailAndPassword(auth, email, password);
+      navigate('/'); // Redireciona para o dashboard após login
+    } catch (err: any) {
+      console.error(err);
+      if (err.code === 'auth/invalid-credential' || err.code === 'auth/user-not-found' || err.code === 'auth/wrong-password') {
+        setError('E-mail ou senha incorretos.');
+      } else {
+        setError('Ocorreu um erro ao entrar. Tente novamente.');
+      }
     } finally {
       setLoading(false);
     }
   };
 
-  const handleEmailAuth = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleGoogleLogin = async () => {
     setError('');
     setLoading(true);
+    const provider = new GoogleAuthProvider();
     try {
-      if (isRegistering) {
-        const result = await createUserWithEmailAndPassword(auth, email, password);
-        await saveUserToFirestore(result.user);
+      await signInWithPopup(auth, provider);
+      navigate('/'); // Redireciona para o dashboard
+    } catch (err: any) {
+      console.error(err);
+      if (err.code === 'auth/unauthorized-domain') {
+        setError('Erro de Domínio: O domínio atual não está autorizado no Firebase.');
+      } else if (err.code === 'auth/popup-closed-by-user') {
+        setError('A janela de login foi fechada antes de concluir.');
       } else {
-        const result = await signInWithEmailAndPassword(auth, email, password);
-        await saveUserToFirestore(result.user);
+        setError('Falha ao autenticar com o Google.');
       }
-    } catch (error: any) {
-      console.error('Auth error', error);
-      if (error.code === 'auth/user-not-found') setError('E-mail não cadastrado. Clique em "Cadastre-se".');
-      else if (error.code === 'auth/wrong-password') setError('Senha incorreta.');
-      else if (error.code === 'auth/email-already-in-use') setError('Este e-mail já está cadastrado. Tente fazer login.');
-      else if (error.code === 'auth/weak-password') setError('A senha deve ter pelo menos 6 caracteres.');
-      else if (error.code === 'auth/invalid-email') setError('E-mail inválido.');
-      else if (error.code === 'auth/operation-not-allowed') setError('O login por e-mail não está ativado no Firebase Console.');
-      else setError('Erro: ' + (error.message || 'Tente novamente.'));
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#FCFBF8] p-4 font-sans">
-      <Link 
-        to="/" 
-        className="absolute top-6 left-6 text-sm text-slate-500 hover:text-slate-800 flex items-center gap-2"
+    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+      {/* Background Decorativo */}
+      <div className="absolute top-0 left-0 w-full h-full overflow-hidden -z-10 pointer-events-none">
+        <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-blue-100 rounded-full blur-3xl opacity-50" />
+        <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-amber-50 rounded-full blur-3xl opacity-50" />
+      </div>
+
+      {/* O SEGREDO DA ANIMAÇÃO ESTÁ AQUI: motion.div com initial e animate */}
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: "easeOut" }}
+        className="bg-white p-8 rounded-3xl shadow-xl w-full max-w-md border border-slate-100"
       >
-        <ArrowLeft size={16} /> Voltar para Apresentação
-      </Link>
-
-      <div className="w-full max-w-sm flex flex-col items-center bg-white p-6 sm:p-8 rounded-[2rem] shadow-2xl shadow-orange-100/50 border border-orange-50/50 space-y-4">
-        {/* Logo */}
-        <div className="mb-2">
-          <Logo variant="vertical" className="h-24 w-auto mx-auto object-contain drop-shadow-xl" />
+        <div className="flex flex-col items-center mb-8">
+          <Logo variant="horizontal" className="h-12 w-auto mb-6" />
+          <h2 className="text-2xl font-bold text-slate-900">Acesse sua conta</h2>
+          <p className="text-sm text-slate-500 mt-2">Bem-vindo de volta ao ICM Connect</p>
         </div>
 
-        {/* Google Login Button */}
-        <div className="w-full text-center">
-          <button
-            onClick={handleGoogleLogin}
-            disabled={loading}
-            className="w-full bg-white border-2 border-slate-200 hover:border-[#E87000] text-slate-700 font-bold py-3 px-6 rounded-2xl transition-all duration-200 flex items-center justify-center gap-3 active:scale-[0.98] disabled:opacity-70"
-          >
-            <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" className="w-5 h-5" alt="Google" />
-            Entrar com Google
-          </button>
-        </div>
+        {error && (
+          <motion.div initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} className="mb-6 p-4 bg-red-50 border border-red-200 rounded-xl flex items-start gap-3">
+            <AlertCircle className="text-red-500 shrink-0 mt-0.5" size={18} />
+            <p className="text-sm text-red-700 font-medium">{error}</p>
+          </motion.div>
+        )}
 
-        <div className="w-full flex items-center gap-4 my-2">
-          <div className="h-px bg-slate-200 flex-1"></div>
-          <span className="text-slate-400 text-[10px] font-medium uppercase tracking-widest">ou use e-mail</span>
-          <div className="h-px bg-slate-200 flex-1"></div>
-        </div>
-
-        {/* Auth Form */}
-        <form onSubmit={handleEmailAuth} className="w-full space-y-4">
-          {searchParams.get('compra') === 'sucesso' && !user && (
-            <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-6 rounded-2xl mb-6 text-sm shadow-sm space-y-4">
-              <p className="font-bold text-center">✅ Pagamento aprovado!</p>
-              <div className="flex flex-col gap-2">
-                <button
-                  onClick={() => navigate(`/recuperar-senha?email=${email}&novo=true`)}
-                  className="bg-[#C59B4B] hover:bg-[#b08a3d] text-white font-bold py-3 px-4 rounded-xl transition-all"
-                >
-                  ✅ Criar Minha Senha Agora
-                </button>
-                <button
-                  onClick={() => navigate('/login')}
-                  className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-bold py-3 px-4 rounded-xl transition-all"
-                >
-                  Já tenho senha - Fazer Login
-                </button>
+        <form onSubmit={handleEmailLogin} className="space-y-5">
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">E-mail</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Mail className="h-5 w-5 text-slate-400" />
               </div>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-slate-900"
+                placeholder="seu@email.com"
+                required
+              />
             </div>
-          )}
-          {searchParams.get('senha') === 'criada' && (
-            <div className="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-2xl text-sm font-medium text-center shadow-sm">
-              ✅ Senha criada com sucesso! Faça login abaixo.
-            </div>
-          )}
-
-          <div className="relative">
-            <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input
-              type="email"
-              placeholder="Seu e-mail"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-accent-500 focus:border-accent-500 outline-none transition-all text-sm"
-              required
-            />
-          </div>
-          <div className="relative">
-            <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
-            <input
-              type="password"
-              placeholder="Sua senha"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full pl-12 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-2xl focus:ring-2 focus:ring-accent-500 focus:border-accent-500 outline-none transition-all text-sm"
-              required
-            />
           </div>
 
-          {error && <p className="text-amber-800 text-sm font-medium px-4 py-3 bg-amber-50 border border-amber-200 rounded-xl mb-4">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-bold py-3 rounded-2xl shadow-lg transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-70 text-sm"
-          >
-            {loading ? (
-              <span className="animate-pulse">Processando...</span>
-            ) : isRegistering ? (
-              <><UserPlus size={18} /> Criar Conta</>
-            ) : (
-              <><LogIn size={18} /> Entrar no Sistema</>
-            )}
-          </button>
-
-          {!isRegistering && (
-            <div className="text-right pt-1">
-              <Link
-                to="/recuperar-senha"
-                className="text-xs text-[#E87000] hover:underline font-bold"
-              >
-                Esqueci minha senha?
+          <div>
+            <label className="block text-sm font-bold text-slate-700 mb-2">Senha</label>
+            <div className="relative">
+              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <Lock className="h-5 w-5 text-slate-400" />
+              </div>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="block w-full pl-10 pr-3 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all text-slate-900"
+                placeholder="••••••••"
+                required
+              />
+            </div>
+            <div className="flex justify-end mt-2">
+              <Link to="/recuperar-senha" className="text-xs font-bold text-blue-600 hover:text-blue-800">
+                Esqueceu a senha?
               </Link>
             </div>
-          )}
+          </div>
+
+          <Button type="submit" disabled={loading} className="w-full py-3 bg-[#1E3A8A] hover:bg-[#152c6b] text-white rounded-xl font-bold text-sm shadow-md shadow-blue-900/20">
+            {loading ? 'Entrando...' : 'Entrar no Sistema'}
+          </Button>
         </form>
 
-        <button
-          onClick={() => setIsRegistering(!isRegistering)}
-          className="text-[#E87000] font-bold text-xs hover:underline"
-        >
-          {isRegistering ? 'Já tenho uma conta? Entrar' : 'Não tem conta? Cadastre-se'}
-        </button>
-
-        {/* Share Button */}
-        <button
-          onClick={handleCopyLink}
-          className="w-full bg-slate-50 text-slate-500 hover:text-[#E87000] font-semibold py-3 px-6 rounded-xl transition-all duration-200 flex items-center justify-center gap-2 text-sm"
-        >
-          {copied ? (
-            <><Check size={18} className="text-emerald-500" /> Link Copiado!</>
-          ) : (
-            <><Share2 size={18} /> Compartilhar Acesso</>
-          )}
-        </button>
-
-        {/* Tip Card - Neutral */}
-        <div className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-4 shadow-sm flex gap-3">
-          <Info size={18} className="text-slate-400 shrink-0 mt-0.5" />
-          <p className="text-slate-600 text-xs leading-relaxed font-medium">
-            Para melhor funcionamento, abra este link diretamente no Chrome ou Safari. Evite usar o navegador interno do WhatsApp.
-          </p>
+        <div className="mt-6 flex items-center justify-center space-x-2">
+          <div className="h-px bg-slate-200 w-full" />
+          <span className="text-xs text-slate-400 font-medium uppercase tracking-wider">ou</span>
+          <div className="h-px bg-slate-200 w-full" />
         </div>
-      </div>
+
+        <Button 
+          type="button" 
+          onClick={handleGoogleLogin} 
+          disabled={loading}
+          variant="secondary"
+          className="w-full mt-6 py-3 bg-white border-2 border-slate-200 hover:border-slate-300 text-slate-700 rounded-xl font-bold text-sm shadow-sm flex items-center justify-center gap-2"
+        >
+          <svg className="w-5 h-5" viewBox="0 0 24 24">
+            <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+            <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+            <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05"/>
+            <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+          </svg>
+          Entrar com Google
+        </Button>
+
+        <p className="mt-8 text-center text-sm text-slate-600">
+          Ainda não tem conta?{' '}
+          <Link to="/cadastro-igreja" className="font-bold text-blue-600 hover:text-blue-800">
+            Cadastre sua Igreja
+          </Link>
+        </p>
+      </motion.div>
     </div>
   );
 }
