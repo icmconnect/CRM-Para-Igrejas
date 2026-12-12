@@ -1,9 +1,14 @@
 import { motion } from "motion/react";
-// ... outros imports
+
+interface MembroItem {
+  id: string;
+  nome: string;
+  email: string;
+}
 
 export function Membros() {
   // Seus estados e lógicas existentes aqui...
-  const membros = []; // Seu array de membros
+  const membros: MembroItem[] = []; // Seu array de membros
 
   // Variantes de animação
   const container = {
@@ -48,3 +53,5 @@ export function Membros() {
     </div>
   );
 }
+
+export default Membros;
