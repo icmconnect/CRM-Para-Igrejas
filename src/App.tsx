@@ -243,10 +243,10 @@ export default function App() {
 
                   <Route path="*" element={<Navigate to="/" replace />} />
                 </Routes>
-            </Router>
-          </DataProvider>
-        </UserProvider>
-      </AuthProvider>
+              </Router>
+            </DataProvider>
+          </UserProvider>
+        </AuthProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
