@@ -753,4 +753,404 @@ export function Membros() {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-slate-700 mb-0.5">Cidade</label>
-                      <input type="text" value={formData.cidade || ''} onChange={e => setFormData({ ...formData, cidade: e.target.value })} className="w-full border border-slate-300 rounded
+                      <input type="text" value={formData.cidade || ''} onChange={e => setFormData({ ...formData, cidade: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" />
+                    </div>
+                    <div className="relative">
+                      <label className="block text-xs font-medium text-slate-700 mb-0.5">Estado</label>
+                      <div className="relative">
+                        <select value={formData.estado || ''} onChange={e => setFormData({ ...formData, estado: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 pr-10 text-sm focus:ring-2 focus:ring-[#D97706] outline-none bg-white appearance-none truncate">
+                          <option value="">Selecione...</option>
+                          <option value="SP">SP</option>
+                          <option value="SC">SC</option>
+                        </select>
+                        <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">RG</label>
+                    <input type="text" value={formData.rg || ''} onChange={e => setFormData({ ...formData, rg: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" placeholder="00.000.000-0" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">CPF</label>
+                    <input type="text" value={formData.cpf || ''} onChange={e => setFormData({ ...formData, cpf: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" placeholder="000.000.000-00" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Data de Nascimento</label>
+                    <input type="date" value={formData.nascimento || ''} onChange={e => setFormData({ ...formData, nascimento: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">WhatsApp (Celular)</label>
+                    <input type="tel" value={formData.whatsapp || ''} onChange={e => setFormData({ ...formData, whatsapp: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">E-mail</label>
+                    <input type="email" value={formData.email || ''} onChange={e => setFormData({ ...formData, email: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Profissão</label>
+                    <input type="text" value={formData.profissao || ''} onChange={e => setFormData({ ...formData, profissao: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" placeholder="Ex: Advogado, Pedreiro..." />
+                  </div>
+
+                  <div className="relative">
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Escolaridade</label>
+                    <div className="relative">
+                      <select value={formData.escolaridade || ''} onChange={e => setFormData({ ...formData, escolaridade: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 pr-10 text-sm focus:ring-2 focus:ring-[#D97706] outline-none bg-white appearance-none truncate">
+                        <option value="">Selecione...</option>
+                        <option value="Ensino Fundamental Incompleto">Ensino Fundamental Incompleto</option>
+                        <option value="Ensino Fundamental Completo">Ensino Fundamental Completo</option>
+                        <option value="Ensino Médio Incompleto">Ensino Médio Incompleto</option>
+                        <option value="Ensino Médio Completo">Ensino Médio Completo</option>
+                        <option value="Ensino Superior Incompleto">Ensino Superior Incompleto</option>
+                        <option value="Ensino Superior Completo">Ensino Superior Completo</option>
+                        <option value="Pós-graduação">Pós-graduação</option>
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Contribuição Sugerida (R$)</label>
+                    <input type="number" step="0.01" value={formData.contribuicao_sugerida ?? ''} onChange={e => setFormData({ ...formData, contribuicao_sugerida: parseFloat(e.target.value) || 0 })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" />
+                  </div>
+
+                  <div className="relative">
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Status</label>
+                    <div className="relative">
+                      <select value={formData.status} onChange={e => setFormData({ ...formData, status: e.target.value as 'Ativo' | 'Inativo'})} className="w-full border border-slate-300 rounded-xl p-2.5 pr-10 text-sm focus:ring-2 focus:ring-[#D97706] outline-none bg-white appearance-none truncate">
+                        <option value="Ativo">Ativo</option>
+                        <option value="Inativo">Inativo</option>
+                      </select>
+                      <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-slate-400 pointer-events-none" size={16} />
+                    </div>
+                  </div>
+                  <div>
+                    <label className="flex items-center text-xs font-medium text-slate-700 mb-0.5 mt-4">
+                      <input type="checkbox" checked={formData.isDependent} onChange={e => setFormData({ ...formData, isDependent: e.target.checked })} className="mr-2" />
+                      É Dependente?
+                    </label>
+                  </div>
+                  {formData.isDependent && (
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-0.5">E-mail do Responsável</label>
+                      <input type="email" value={formData.parentEmail || ''} onChange={e => setFormData({ ...formData, parentEmail: e.target.value })} className="w-full border border-slate-300 rounded-lg p-1.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" />
+                    </div>
+                  )}
+                </div>
+              </form>
+            </div>
+
+            <div className="p-4 sm:p-6 border-t border-slate-100 flex-shrink-0 flex justify-end space-x-3 bg-slate-50 rounded-b-[2rem]">
+              <button type="button" onClick={() => setIsModalOpen(false)} className="px-5 py-2 text-slate-600 hover:bg-slate-200 rounded-xl font-medium transition-colors">
+                Cancelar
+              </button>
+              <button type="submit" form="membro-form" className="px-5 py-2 bg-gradient-to-r from-accent-500 to-accent-600 text-white rounded-xl font-semibold hover:shadow-lg transition-all">
+                {editingId ? 'Salvar Alterações' : 'Cadastrar Membro'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Confirmação de Exclusão */}
+      {isDeleteModalOpen && memberToDelete && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-t-[2rem] sm:rounded-[2rem] shadow-xl w-full max-w-md overflow-hidden pb-safe">
+            <div className="p-6">
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Excluir Membro</h3>
+              <p className="text-slate-600">
+                Deseja realmente excluir o membro <span className="font-semibold">{memberToDelete.nome}</span>? Esta ação não pode ser desfeita.
+              </p>
+            </div>
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setIsDeleteModalOpen(false);
+                  setMemberToDelete(null);
+                }}
+                className="px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-xl font-medium transition-colors"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleDeleteMembro}
+                className="px-4 py-2 bg-red-600 text-white rounded-xl font-medium hover:bg-red-700 transition-colors shadow-sm"
+              >
+                Excluir
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Importação */}
+      {isImportModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center z-[100] p-4">
+          <div className="bg-white rounded-t-[2rem] sm:rounded-[2rem] shadow-xl w-full max-w-md overflow-hidden pb-safe">
+            <div className="p-6">
+              <h3 className="text-xl font-bold text-slate-800 mb-2">Importar Membros</h3>
+              {!importResult ? (
+                <div className="space-y-4">
+                  <div className="flex justify-between items-center bg-blue-50 p-3 rounded-xl border border-blue-100">
+                    <p className="text-sm text-blue-800">
+                      1. Baixe o modelo de importação
+                    </p>
+                    <button
+                      onClick={handleDownloadTemplate}
+                      className="text-xs bg-blue-600 text-white px-3 py-1.5 rounded-lg font-semibold hover:bg-blue-700 transition-colors"
+                    >
+                      Baixar Modelo
+                    </button>
+                  </div>
+                  <p className="text-slate-600 text-sm">
+                    2. Selecione o arquivo Excel (.xlsx, .xls) ou CSV preenchido. Membros com o mesmo CPF ou Nome serão ignorados.
+                  </p>
+
+                  <div className="flex items-center justify-center w-full">
+                    <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-slate-300 border-dashed rounded-xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition-colors">
+                      <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                        <Upload className="w-8 h-8 mb-3 text-slate-400" />
+                        <p className="mb-2 text-sm text-slate-500 font-semibold">
+                          {importData ? `${importData.length} membros carregados` : 'Clique para selecionar o arquivo (Excel ou CSV)'}
+                        </p>
+                      </div>
+                      <input type="file" accept=".xlsx, .xls, .csv" className="hidden" onChange={handleFileUpload} />
+                    </label>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="p-4 bg-green-50 text-green-800 rounded-xl border border-green-100">
+                    <p className="font-semibold">Importação concluída!</p>
+                    <ul className="mt-2 text-sm space-y-1">
+                      <li>• {importResult.importados} novos membros adicionados.</li>
+                      <li>• {importResult.duplicados} ignorados por já existirem.</li>
+                    </ul>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end space-x-3">
+              {!importResult ? (
+                <>
+                  <button
+                    onClick={() => setIsImportModalOpen(false)}
+                    className="px-4 py-2 text-slate-600 hover:bg-slate-200 rounded-xl font-medium transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={importMembers}
+                    disabled={!importData}
+                    className="px-4 py-2 bg-slate-800 text-white rounded-xl font-medium hover:bg-slate-900 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Confirmar Importação
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={() => {
+                    setIsImportModalOpen(false);
+                    setImportResult(null);
+                  }}
+                  className="px-4 py-2 bg-slate-800 text-white rounded-xl font-medium hover:bg-slate-900 transition-colors shadow-sm"
+                >
+                  Fechar
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Convidar Membro */}
+      {isInviteModalOpen && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-[100] p-4 backdrop-blur-sm">
+          <div className="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden animate-in fade-in zoom-in duration-200 border border-slate-100 dark:border-slate-700">
+            <div className="p-6 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50 dark:bg-slate-800/50">
+              <div className="flex items-center text-slate-800 dark:text-slate-100 gap-2">
+                <UserPlus className="text-primary-600 dark:text-primary-400" size={24} />
+                <h3 className="text-lg font-bold">Convidar Membro para a Igreja</h3>
+              </div>
+              <button onClick={() => setIsInviteModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors">
+                <X size={24} />
+              </button>
+            </div>
+
+            <div className="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+              {(() => {
+                const isGustavoMaster = auth.currentUser?.email === 'gustavomacedo.consultor@gmail.com';
+                const limitMembros = getLimiteMembros(casaPlano);
+                const countAtual = membros.length;
+                const limitAtingido = countAtual >= limitMembros;
+
+                if (isGustavoMaster) {
+                  return (
+                    <div className="p-3.5 rounded-2xl border border-blue-200 bg-blue-50 dark:bg-blue-950/30 dark:border-blue-800 text-blue-900 dark:text-blue-300 text-xs flex justify-between items-center">
+                      <div>
+                        <span className="font-bold">Acesso Master Super Admin:</span> Isento de limites ({countAtual} membros na igreja).
+                      </div>
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase bg-blue-200 dark:bg-blue-900 text-blue-900 dark:text-blue-100">
+                        Ilimitado
+                      </span>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className={`p-3.5 rounded-2xl border text-xs flex justify-between items-center ${limitAtingido ? 'bg-red-50 border-red-200 text-red-700 dark:bg-red-950/30 dark:border-red-800 dark:text-red-300' : 'bg-primary-50 border-primary-200 text-primary-900 dark:bg-primary-950/30 dark:border-primary-800 dark:text-primary-300'}`}>
+                    <div>
+                      <span className="font-bold">Plano {casaPlano}:</span> {countAtual} de {limitMembros === 999999 ? 'Ilimitados' : limitMembros} membros cadastrados
+                    </div>
+                    <span className={`px-2 py-0.5 rounded-md text-[10px] font-black uppercase ${limitAtingido ? 'bg-red-200 text-red-800 dark:bg-red-900 dark:text-red-100' : 'bg-primary-200 text-primary-900 dark:bg-primary-900 dark:text-primary-100'}`}>
+                      {limitAtingido ? 'Limite Atingido' : limitMembros === 999999 ? 'Ilimitado' : `${limitMembros - countAtual} Vagas`}
+                    </span>
+                  </div>
+                );
+              })()}
+
+              <div className="bg-slate-50 dark:bg-slate-900/60 p-4 rounded-2xl border border-slate-200 dark:border-slate-700 space-y-3">
+                <div className="flex items-center gap-2 text-slate-800 dark:text-slate-100 font-bold text-xs uppercase tracking-wide">
+                  <Share2 size={16} className="text-primary-600" />
+                  <span>Convite Rápido por Link / WhatsApp</span>
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Copie a mensagem de boas-vindas abaixo para enviar no grupo da sua Igreja ou direto aos Membros:
+                </p>
+
+                <div className="p-3 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-mono italic leading-relaxed">
+                  "A Paz! A {casaNome || 'nossa Igreja'} convida você a se cadastrar no ICM Connect para organizarmos as fichas dos membros. Acesse e cadastre-se em: {window.location.origin}/cadastro"
+                </div>
+
+                <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const msg = `A Paz! A ${casaNome || 'nossa Igreja'} convida você a se cadastrar no ICM Connect para organizarmos as fichas dos membros. Acesse e cadastre-se em: ${window.location.origin}/cadastro`;
+                      navigator.clipboard.writeText(msg);
+                      setInviteCopied(true);
+                      setTimeout(() => setInviteCopied(false), 2500);
+                    }}
+                    className="flex-1 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm"
+                  >
+                    {inviteCopied ? <Check size={16} className="text-emerald-500" /> : <Copy size={16} />}
+                    <span>{inviteCopied ? 'Convite Copiado!' : 'Copiar Texto do Convite'}</span>
+                  </button>
+
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(`A Paz! A ${casaNome || 'nossa Igreja'} convida você a se cadastrar no ICM Connect para organizarmos as fichas dos membros. Acesse e cadastre-se em: ${window.location.origin}/cadastro`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white py-2.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 shadow-sm text-center"
+                  >
+                    <MessageCircle size={16} />
+                    <span>Enviar no WhatsApp</span>
+                  </a>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3">
+                <div className="h-px bg-slate-200 dark:bg-slate-700 flex-1" />
+                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">ou Cadastrar Membro Agora</span>
+                <div className="h-px bg-slate-200 dark:bg-slate-700 flex-1" />
+              </div>
+
+              <form onSubmit={handleDirectMemberInvite} className="space-y-4">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
+                    Nome Completo do Membro
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Maria das Graças / Irmão Pedro"
+                    value={inviteNome}
+                    onChange={(e) => setInviteNome(e.target.value)}
+                    className="w-full text-xs font-semibold p-3 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary-500 bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+                    required
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
+                      E-mail (Opcional)
+                    </label>
+                    <input
+                      type="email"
+                      placeholder="membro@email.com"
+                      value={inviteEmail}
+                      onChange={(e) => setInviteEmail(e.target.value)}
+                      className="w-full text-xs font-semibold p-3 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary-500 bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
+                      WhatsApp / Telefone
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="(00) 90000-0000"
+                      value={inviteWhatsapp}
+                      onChange={(e) => setInviteWhatsapp(e.target.value)}
+                      className="w-full text-xs font-semibold p-3 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary-500 bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wide mb-1">
+                    Cargo / Função na Igreja
+                  </label>
+                  <select
+                    value={inviteCargo}
+                    onChange={(e) => setInviteCargo(e.target.value)}
+                    className="w-full text-xs font-semibold p-3 border border-slate-200 dark:border-slate-700 rounded-xl outline-none focus:border-primary-500 bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="Membro">Membro</option>
+                    <option value="Diácono">Diácono</option>
+                    <option value="Presbítero">Presbítero</option>
+                    <option value="Líder de Ministério">Líder de Ministério</option>
+                    <option value="Pastor">Pastor</option>
+                    <option value="Pastor(a) Presidente">Pastor(a) Presidente</option>
+                  </select>
+                </div>
+
+                {inviteMsg && (
+                  <div className={`p-3 rounded-xl text-xs font-bold leading-snug ${inviteMsg.tipo === 'erro' ? 'bg-red-50 text-red-600 border border-red-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200'}`}>
+                    {inviteMsg.texto}
+                  </div>
+                )}
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsInviteModalOpen(false)}
+                    className="flex-1 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs py-3 rounded-xl border border-slate-200 dark:border-slate-600 hover:bg-slate-200 dark:hover:bg-slate-600 transition-all"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingInviteMember}
+                    className="flex-1 bg-primary-600 hover:bg-primary-700 text-white py-3 rounded-xl font-bold text-xs tracking-wide shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-1.5 disabled:opacity-50"
+                  >
+                    {savingInviteMember ? 'Salvando...' : 'Cadastrar e Convidar'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+export default Membros;
