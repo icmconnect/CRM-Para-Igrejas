@@ -1,57 +1,756 @@
-import { motion } from "motion/react";
+import React, { useState, useMemo } from 'react';
+import { motion } from 'motion/react';
+import { addDoc } from '../lib/firestore';
+import { doc, updateDoc, deleteDoc, getDoc } from 'firebase/firestore';
+import { db, auth } from '../config/firebase';
+import { validarMembro, formatarErros } from '../utils/validators';
+import { useData } from '../contexts/DataContext';
+import { useAuth } from '../contexts/AuthContext';
+import { useUser } from '../contexts/UserContext';
+import { Membro } from '../types';
+import { Plus, Search, Edit2, UserCheck, UserX, Briefcase, Trash2, ChevronDown, Upload, Download, UserPlus, Share2, Copy, Check, MessageCircle, X, Users } from 'lucide-react';
+import * as XLSX from 'xlsx';
 
-interface MembroItem {
-  id: string;
-  nome: string;
-  email: string;
-}
+const containerVariants = {
+  hidden: { opacity: 0 },
+  show: {
+    opacity: 1,
+    transition: { staggerChildren: 0.05 }
+  }
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' } }
+};
 
 export function Membros() {
-  // Seus estados e lógicas existentes aqui...
-  const membros: MembroItem[] = []; // Seu array de membros
+  const { membros, financeiro, loading } = useData();
+  const { userRole, assumedIgrejaId } = useAuth();
+  const { isAdmin } = useUser();
+  const [searchTerm, setSearchTerm] = useState('');
+  const [searchProfissao, setSearchProfissao] = useState('');
 
-  // Variantes de animação
-  const container = {
-    hidden: { opacity: 0 },
-    show: {
-      opacity: 1,
-      transition: { staggerChildren: 0.05 } // Cada card entra 0.05s depois do outro
+  const currentMonth = new Date().getMonth();
+  const currentYear = new Date().getFullYear();
+
+  const isDelinquent = (membroId: string) => {
+    return !financeiro.some(f =>
+      f.id_membro === membroId &&
+      f.tipo === 'Entrada' &&
+      new Date(f.data).getMonth() === currentMonth &&
+      new Date(f.data).getFullYear() === currentYear
+    );
+  };
+
+  // Modal State
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [memberToDelete, setMemberToDelete] = useState<{ id: string; nome: string } | null>(null);
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false);
+  const [importResult, setImportResult] = useState<{ importados: number; duplicados: number } | null>(null);
+  const [importData, setImportData] = useState<any[] | null>(null);
+
+  // Plano da Igreja & Limites de Membros
+  const [casaPlano, setCasaPlano] = useState<string>('Básico');
+  const [casaNome, setCasaNome] = useState<string>('');
+
+  // Modal Convidar Membro
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [inviteNome, setInviteNome] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteWhatsapp, setInviteWhatsapp] = useState('');
+  const [inviteCargo, setInviteCargo] = useState('Membro');
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const [savingInviteMember, setSavingInviteMember] = useState(false);
+  const [inviteMsg, setInviteMsg] = useState<{ tipo: 'sucesso' | 'erro'; texto: string } | null>(null);
+
+  React.useEffect(() => {
+    async function fetchCasaInfo() {
+      const casaId = assumedIgrejaId || userRole?.id_igreja;
+      if (!casaId) return;
+      try {
+        const docRef = doc(db, 'igrejas', casaId);
+        const docSnap = await getDoc(docRef);
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          setCasaPlano(data.plano || 'Básico');
+          setCasaNome(data.nome || '');
+        }
+      } catch (e) {
+        console.error('Erro ao buscar plano da igreja em Membros:', e);
+      }
+    }
+    fetchCasaInfo();
+  }, [assumedIgrejaId, userRole?.id_igreja]);
+
+  const getLimiteMembros = (plano: string) => {
+    const p = (plano || '').toLowerCase().trim();
+    if (p.includes('comunidade') || p.includes('intermediar') || p.includes('intermediár') || p.includes('federa') || p.includes('avançad') || p.includes('avancad')) {
+      return 999999;
+    }
+    return 50;
+  };
+
+  // Form State
+  const [formData, setFormData] = useState<Partial<Membro>>({
+    nome: '',
+    nascimento: '',
+    whatsapp: '',
+    email: '',
+    profissao: '',
+    escolaridade: '',
+    endereco_rua: '',
+    endereco_numero: '',
+    bairro: '',
+    cidade: '',
+    estado: '',
+    rg: '',
+    cpf: '',
+    contribuicao_sugerida: 0,
+    status: 'Ativo',
+    isDependent: false,
+    parentEmail: ''
+  });
+
+  const filteredMembros = useMemo(() => {
+    const sorted = [...membros].sort((a, b) => {
+      if (a.parentEmail === b.email) return 1;
+      if (b.parentEmail === a.email) return -1;
+      return (a.nome || '').localeCompare(b.nome || '');
+    });
+
+    const removeAccents = (str: string) => str.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
+    return sorted.filter(m => {
+      const nomeNormalizado = removeAccents((m.nome || '').toLowerCase());
+      const buscaNomeNormalizada = removeAccents(searchTerm.toLowerCase());
+      const matchNome = nomeNormalizado.includes(buscaNomeNormalizada);
+
+      const profissaoNormalizada = removeAccents((m.profissao || '').toLowerCase());
+      const buscaProfissaoNormalizada = removeAccents(searchProfissao.toLowerCase());
+      const matchProfissao = searchProfissao ? profissaoNormalizada.includes(buscaProfissaoNormalizada) : true;
+
+      return matchNome && matchProfissao;
+    });
+  }, [membros, searchTerm, searchProfissao]);
+
+  const openEditModal = (membro: Membro) => {
+    setEditingId(membro.id);
+    setFormData({
+      nome: membro.nome,
+      nascimento: membro.nascimento,
+      whatsapp: membro.whatsapp,
+      email: membro.email,
+      profissao: membro.profissao,
+      escolaridade: membro.escolaridade,
+      endereco_rua: membro.endereco_rua,
+      endereco_numero: membro.endereco_numero,
+      bairro: membro.bairro,
+      cidade: membro.cidade,
+      estado: membro.estado,
+      rg: membro.rg,
+      cpf: membro.cpf,
+      contribuicao_sugerida: membro.contribuicao_sugerida,
+      status: membro.status,
+      isDependent: membro.isDependent,
+      parentEmail: membro.parentEmail
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    const isGustavoMaster = auth.currentUser?.email === 'gustavomacedo.consultor@gmail.com';
+    const limitMembros = getLimiteMembros(casaPlano);
+
+    if (!isGustavoMaster && !editingId && membros.length >= limitMembros) {
+      alert(`Sua igreja atingiu o limite de ${limitMembros} membros do seu plano Básico. Faça upgrade de plano para cadastrar membros ilimitados.`);
+      return;
+    }
+
+    const validacao = validarMembro({
+      nome: formData.nome || '',
+      email: formData.email || '',
+      whatsapp: formData.whatsapp || ''
+    });
+
+    if (!validacao.valido) {
+      alert(`Erros de validação:\n${formatarErros(validacao.erros)}`);
+      return;
+    }
+
+    if (formData.nascimento) {
+      const birthDate = new Date(formData.nascimento);
+      const today = new Date();
+      if (birthDate > today) {
+        alert('A data de nascimento não pode ser no futuro.');
+        return;
+      }
+    }
+
+    try {
+      const { data_cadastro, ...restFormData } = formData;
+      const membroData = {
+        ...restFormData,
+        contribuicao_sugerida: Number(formData.contribuicao_sugerida) || 0,
+        isDependent: !!formData.isDependent,
+        parentEmail: formData.isDependent ? formData.parentEmail || '' : '',
+        id_igreja: assumedIgrejaId || userRole?.id_igreja || null,
+        ambiente: userRole?.ambiente || 'producao',
+        criado_por_email: auth.currentUser?.email
+      };
+
+      if (editingId) {
+        await updateDoc(doc(db, 'membros', editingId), membroData);
+      } else {
+        await addDoc('membros', {
+          ...membroData,
+          data_cadastro: new Date().toISOString()
+        });
+      }
+
+      await addDoc('audit_logs', {
+        data: new Date().toISOString(),
+        usuario_email: auth.currentUser?.email || 'Desconhecido',
+        acao: editingId ? 'EDITAR_MEMBRO' : 'CRIAR_MEMBRO',
+        resumo: `${editingId ? 'Edição' : 'Criação'} do membro: ${formData.nome}`
+      });
+
+      setIsModalOpen(false);
+      setEditingId(null);
+      setFormData({ nome: '', nascimento: '', whatsapp: '', email: '', profissao: '', contribuicao_sugerida: 0, status: 'Ativo', isDependent: false, parentEmail: '' });
+    } catch (error) {
+      console.error('Erro ao salvar membro:', error);
+      alert('Erro ao salvar. Verifique suas permissões.');
     }
   };
 
-  const item = {
-    hidden: { opacity: 0, y: 20 },
-    show: { opacity: 1, y: 0 }
+  const handleDirectMemberInvite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInviteMsg(null);
+
+    if (!inviteNome.trim()) {
+      setInviteMsg({ tipo: 'erro', texto: 'Informe o nome do membro.' });
+      return;
+    }
+
+    const isGustavoMaster = auth.currentUser?.email === 'gustavomacedo.consultor@gmail.com';
+    const limitMembros = getLimiteMembros(casaPlano);
+
+    if (!isGustavoMaster && membros.length >= limitMembros) {
+      setInviteMsg({
+        tipo: 'erro',
+        texto: `Sua igreja atingiu o limite de ${limitMembros} membros do seu plano Básico. Faça upgrade para o plano Comunidade para convidar mais membros.`
+      });
+      return;
+    }
+
+    setSavingInviteMember(true);
+    try {
+      await addDoc('membros', {
+        nome: inviteNome.trim(),
+        email: inviteEmail.trim().toLowerCase() || '',
+        whatsapp: inviteWhatsapp.trim() || '',
+        cargo: inviteCargo || 'Membro',
+        status: 'Ativo',
+        data_cadastro: new Date().toISOString(),
+        id_igreja: assumedIgrejaId || userRole?.id_igreja || null,
+        ambiente: userRole?.ambiente || 'producao',
+        criado_por_email: auth.currentUser?.email || 'sistema'
+      });
+
+      await addDoc('audit_logs', {
+        data: new Date().toISOString(),
+        usuario_email: auth.currentUser?.email || 'Desconhecido',
+        acao: 'CONVIDAR_MEMBRO',
+        resumo: `Convidou/Cadastrou membro ${inviteNome.trim()} (${inviteCargo})`
+      });
+
+      setInviteMsg({ tipo: 'sucesso', texto: 'Membro convidado e cadastrado com sucesso!' });
+      setInviteNome('');
+      setInviteEmail('');
+      setInviteWhatsapp('');
+      setTimeout(() => {
+        setIsInviteModalOpen(false);
+        setInviteMsg(null);
+      }, 1500);
+    } catch (err: any) {
+      console.error('Erro ao convidar membro:', err);
+      setInviteMsg({ tipo: 'erro', texto: 'Erro ao cadastrar membro: ' + (err.message || 'Erro no banco.') });
+    } finally {
+      setSavingInviteMember(false);
+    }
+  };
+
+  const confirmDeleteMembro = (id: string, nome: string) => {
+    setMemberToDelete({ id, nome });
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleDeleteMembro = async () => {
+    if (!memberToDelete) return;
+    try {
+      await deleteDoc(doc(db, 'membros', memberToDelete.id));
+      await addDoc('audit_logs', {
+        data: new Date().toISOString(),
+        usuario_email: auth.currentUser?.email || 'Desconhecido',
+        acao: 'EXCLUIR_MEMBRO',
+        resumo: `Exclusão do membro: ${memberToDelete.nome}`
+      });
+    } catch (error) {
+      console.error('Erro ao excluir membro:', error);
+    } finally {
+      setIsDeleteModalOpen(false);
+      setMemberToDelete(null);
+    }
+  };
+
+  const handleRemoveDuplicates = async () => {
+    if (!membros || membros.length === 0) {
+      alert('Nenhum membro cadastrado.');
+      return;
+    }
+
+    const normalizeStr = (s?: string) =>
+      (s || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    const normalizeDigits = (s?: string) => (s || '').replace(/\D/g, '');
+
+    const seenNames = new Map<string, Membro>();
+    const seenCpfs = new Map<string, Membro>();
+    const seenEmails = new Map<string, Membro>();
+
+    const duplicatesToDeleteMap = new Map<string, Membro>();
+
+    for (const m of membros) {
+      const normName = normalizeStr(m.nome);
+      const normCpf = normalizeDigits(m.cpf);
+      const normEmail = normalizeStr(m.email);
+
+      let isDup = false;
+      let matchedOriginal: Membro | undefined;
+
+      if (normCpf && normCpf.length >= 8 && seenCpfs.has(normCpf)) {
+        isDup = true;
+        matchedOriginal = seenCpfs.get(normCpf);
+      } else if (normEmail && normEmail.includes('@') && seenEmails.has(normEmail)) {
+        isDup = true;
+        matchedOriginal = seenEmails.get(normEmail);
+      } else if (normName && normName.length >= 2 && seenNames.has(normName)) {
+        isDup = true;
+        matchedOriginal = seenNames.get(normName);
+      }
+
+      if (isDup && matchedOriginal && matchedOriginal.id !== m.id) {
+        duplicatesToDeleteMap.set(m.id, m);
+      } else {
+        if (normName && normName.length >= 2) seenNames.set(normName, m);
+        if (normCpf && normCpf.length >= 8) seenCpfs.set(normCpf, m);
+        if (normEmail && normEmail.includes('@')) seenEmails.set(normEmail, m);
+      }
+    }
+
+    const duplicatesToDelete = Array.from(duplicatesToDeleteMap.values());
+
+    if (duplicatesToDelete.length === 0) {
+      alert('Nenhum membro duplicado foi encontrado.');
+      return;
+    }
+
+    if (!confirm(`Foram encontrados ${duplicatesToDelete.length} membros duplicados nesta igreja. Deseja removê-los?`)) {
+      return;
+    }
+
+    let count = 0;
+    for (const dup of duplicatesToDelete) {
+      try {
+        await deleteDoc(doc(db, 'membros', dup.id));
+        count++;
+      } catch (err) {
+        console.error('Erro ao excluir membro duplicado:', dup.id, err);
+      }
+    }
+
+    await addDoc('audit_logs', {
+      data: new Date().toISOString(),
+      usuario_email: auth.currentUser?.email || 'Desconhecido',
+      acao: 'REMOVER_DUPLICADOS',
+      resumo: `Remoção de ${count} membros duplicados.`
+    });
+
+    alert(`${count} membros duplicados foram removidos com sucesso!`);
+  };
+
+  const handleExportExcel = () => {
+    if (!membros || membros.length === 0) {
+      alert('Nenhum membro cadastrado para baixar.');
+      return;
+    }
+
+    const dataToExport = membros.map((m) => ({
+      nome: m.nome || '',
+      email: m.email || '',
+      whatsapp: m.whatsapp || '',
+      nascimento: m.nascimento || '',
+      rg: m.rg || '',
+      cpf: m.cpf || '',
+      profissao: m.profissao || '',
+      escolaridade: m.escolaridade || '',
+      contribuicao: m.contribuicao_sugerida || (m as any).contribuicao || 0,
+      cargo: m.cargo || (m as any).funcao || '',
+      orixa: m.orixa || '',
+      endereco: m.endereco_rua || m.endereco || '',
+      numero: m.endereco_numero || m.numero || '',
+      bairro: m.bairro || '',
+      cidade: m.cidade || '',
+      estado: m.estado || '',
+      status: m.status || 'Ativo',
+      isDependent: m.isDependent ? 'Sim' : 'Não'
+    }));
+
+    const ws = XLSX.utils.json_to_sheet(dataToExport);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Membros');
+    const dataHora = new Date().toISOString().slice(0, 10);
+    XLSX.writeFile(wb, `membros_casa_${dataHora}.xlsx`);
+  };
+
+  const confirmImportMembers = () => {
+    setIsImportModalOpen(true);
+    setImportData(null);
+    setImportResult(null);
+  };
+
+  const handleDownloadTemplate = () => {
+    const ws = XLSX.utils.json_to_sheet([{
+      nome: 'Exemplo Nome',
+      email: 'exemplo@email.com',
+      whatsapp: '11999999999',
+      nascimento: '1990-01-01',
+      rg: '123456789',
+      cpf: '123.456.789-00',
+      profissao: 'Exemplo',
+      escolaridade: 'Superior',
+      contribuicao: '50.00',
+      endereco: 'Rua Exemplo',
+      numero: '123',
+      bairro: 'Bairro',
+      cidade: 'Cidade',
+      estado: 'SP',
+      status: 'Ativo',
+      isDependent: false
+    }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Modelo');
+    XLSX.writeFile(wb, 'modelo_importacao_membros.xlsx');
+  };
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = new Uint8Array(event.target?.result as ArrayBuffer);
+        const workbook = XLSX.read(data, { type: 'array' });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        const json = XLSX.utils.sheet_to_json(worksheet);
+
+        if (Array.isArray(json) && json.length > 0) {
+          const normalizedJson = json.map((item: any) => {
+            const newItem: any = {};
+            for (const key in item) {
+              newItem[key.toLowerCase()] = item[key];
+            }
+            return newItem;
+          });
+          setImportData(normalizedJson);
+        } else {
+          alert('Arquivo vazio ou formato inválido. Envie um arquivo Excel ou CSV contendo uma lista de membros.');
+        }
+      } catch (error) {
+        console.error('Erro ao ler arquivo', error);
+        alert('Erro ao processar o arquivo. Verifique se é um arquivo Excel ou CSV válido.');
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  };
+
+  const importMembers = async () => {
+    if (!importData) return;
+    let importados = 0;
+    let duplicados = 0;
+
+    for (const membro of importData) {
+      const nomePlanilha = (membro.nome || '').toString().trim();
+      const isDuplicate = membros.some(m =>
+        (membro.cpf && m.cpf && String(m.cpf).trim() === String(membro.cpf).trim()) ||
+        (nomePlanilha && (m.nome || '').toLowerCase() === nomePlanilha.toLowerCase())
+      );
+
+      if (isDuplicate) {
+        duplicados++;
+        continue;
+      }
+
+      await addDoc('membros', {
+        ...membro,
+        nome: nomePlanilha,
+        data_cadastro: new Date().toISOString(),
+        contribuicao_sugerida: Number(membro.contribuicao) || 0,
+        nascimento: membro.nascimento,
+        whatsapp: membro.whatsapp,
+        email: membro.email,
+        profissao: membro.profissao,
+        escolaridade: membro.escolaridade,
+        endereco_rua: membro.endereco,
+        endereco_numero: membro.numero,
+        bairro: membro.bairro,
+        cidade: membro.cidade,
+        estado: membro.estado,
+        rg: membro.rg,
+        cpf: membro.cpf,
+        status: membro.status || 'Ativo',
+        isDependent: !!membro.isDependent,
+        parentEmail: (membro as any).emailResponsavel || '',
+        id_igreja: assumedIgrejaId || userRole?.id_igreja,
+        ambiente: 'producao'
+      });
+      importados++;
+    }
+    setImportResult({ importados, duplicados });
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h2 className="text-2xl font-bold">Membros</h2>
-        {/* <Button>Novo Membro</Button> */}
-      </div>
-
-      {/* Animação da Lista */}
-      <motion.div 
-        variants={container}
-        initial="hidden"
-        animate="show"
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"
-      >
-        {membros.map((membro) => (
-          <motion.div 
-            key={membro.id} 
-            variants={item}
-            className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm"
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="show"
+      className="space-y-6"
+    >
+      <motion.div variants={itemVariants} className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="flex flex-col">
+          <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100">
+            Membros
+            {loading && <span className="ml-3 text-sm font-normal text-slate-400 dark:text-slate-500 animate-pulse">Atualizando...</span>}
+          </h2>
+          <div className="mt-2">
+            <div className="bg-white dark:bg-slate-800 px-4 py-2 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm inline-flex flex-col transition-colors">
+              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">Total de Membros</span>
+              <span className="text-xl font-black text-slate-700 dark:text-slate-200 leading-none mt-1">{membros.length}</span>
+            </div>
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2 w-full sm:w-auto">
+          {(userRole?.role === 'MASTER' || userRole?.role === 'ADMIN_IGREJA') && (
+            <>
+              <button
+                onClick={handleExportExcel}
+                className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl font-semibold transition-all shadow-md flex items-center flex-1 sm:flex-none justify-center gap-1.5"
+                title="Baixar lista completa de membros em planilha Excel"
+              >
+                <Download size={16} />
+                Baixar Planilha
+              </button>
+              <button
+                onClick={handleRemoveDuplicates}
+                className="bg-primary-50 hover:bg-primary-100 dark:bg-primary-950/40 dark:hover:bg-primary-900/60 text-primary-800 dark:text-primary-300 border border-primary-200/80 dark:border-primary-700/50 px-4 py-2.5 rounded-xl font-semibold transition-all shadow-sm flex items-center flex-1 sm:flex-none justify-center gap-1.5"
+                title="Remover membros com nome, CPF ou e-mail duplicados"
+              >
+                <Trash2 size={16} />
+                Limpar Duplicados
+              </button>
+              <button
+                onClick={confirmImportMembers}
+                className="bg-slate-600 hover:bg-slate-700 dark:bg-slate-700 dark:hover:bg-slate-600 text-white px-5 py-2.5 rounded-xl font-semibold transition-all shadow-md flex items-center flex-1 sm:flex-none justify-center gap-1.5"
+              >
+                <Upload size={16} />
+                Importar Dados
+              </button>
+            </>
+          )}
+          <button
+            onClick={() => {
+              setInviteMsg(null);
+              setIsInviteModalOpen(true);
+            }}
+            className="bg-primary-600 hover:bg-primary-700 text-white px-5 py-2.5 rounded-xl font-bold text-xs shadow-md transition-all flex items-center flex-1 sm:flex-none justify-center gap-1.5"
+            title="Convidar Membro por link, WhatsApp ou formulário"
           >
-            {/* Conteúdo do Card do Membro */}
-            <h3 className="font-semibold">{membro.nome}</h3>
-            <p className="text-slate-500 text-sm">{membro.email}</p>
-          </motion.div>
-        ))}
+            <UserPlus size={18} />
+            Convidar Membro
+          </button>
+          <button
+            onClick={() => {
+              setEditingId(null);
+              setFormData({ nome: '', nascimento: '', whatsapp: '', email: '', profissao: '', contribuicao_sugerida: 0, status: 'Ativo', isDependent: false, parentEmail: '' });
+              setIsModalOpen(true);
+            }}
+            className="bg-slate-900 hover:bg-slate-800 text-white px-5 py-2.5 rounded-xl flex items-center font-bold text-xs shadow-md transition-all flex-1 sm:flex-none justify-center gap-1.5"
+          >
+            <Plus size={18} /> Novo Membro
+          </button>
+        </div>
       </motion.div>
-    </div>
-  );
-}
 
-export default Membros;
+      {/* Filtros */}
+      <motion.div variants={itemVariants} className="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 flex flex-col md:flex-row gap-4 transition-colors">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-500" size={20} />
+          <input
+            type="text"
+            placeholder="Buscar por nome..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-[#D97706] dark:focus:ring-[#FBBF24] outline-none bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-slate-100 transition-colors"
+          />
+        </div>
+        <div className="relative flex-1 md:max-w-xs">
+          <Briefcase className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 dark:text-slate-500" size={20} />
+          <input
+            type="text"
+            placeholder="Filtrar por profissão..."
+            value={searchProfissao}
+            onChange={(e) => setSearchProfissao(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 border border-slate-200 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-[#D97706] dark:focus:ring-[#FBBF24] outline-none bg-slate-50 dark:bg-slate-700 text-slate-900 dark:text-slate-100 transition-colors"
+          />
+        </div>
+      </motion.div>
+
+      {/* Lista de Membros */}
+      {loading && (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          {[...Array(6)].map((_, i) => (
+            <div key={i} className="animate-pulse bg-slate-200 dark:bg-slate-700 rounded-2xl h-24 w-full" />
+          ))}
+        </div>
+      )}
+
+      {!loading && (
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"
+        >
+          {filteredMembros.map(membro => {
+            const delinquent = isDelinquent(membro.id);
+            return (
+              <motion.div
+                key={membro.id}
+                variants={itemVariants}
+                className="bg-white dark:bg-slate-800 p-3 sm:p-4 rounded-2xl shadow-sm border border-slate-200/60 dark:border-slate-700 hover:shadow-md transition-all relative overflow-hidden group"
+              >
+                <div className={`absolute top-0 left-0 w-1 h-full ${membro.status === 'Ativo' ? 'bg-emerald-500 dark:bg-emerald-600' : 'bg-red-500 dark:bg-red-600'}`}></div>
+                <div className="flex justify-between items-start mb-2 pl-2">
+                  <div className="flex-1 min-w-0">
+                    <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base truncate">
+                      {membro.nome}
+                    </h3>
+                    <div className="flex flex-wrap items-center gap-2 mt-1 mb-1">
+                      {membro.isDependent && (
+                        <span className="text-[10px] font-bold bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-500 px-2 py-0.5 rounded-md">
+                          Dependente
+                        </span>
+                      )}
+                      {delinquent && membro.status === 'Ativo' && (
+                        <div className="flex items-center gap-1.5 bg-red-50 dark:bg-red-900/20 px-2 py-0.5 rounded-md border border-red-100 dark:border-red-800" title="Pendente este mês">
+                          <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+                          <span className="text-[9px] font-bold text-red-600 dark:text-red-400 uppercase tracking-wider">Débito</span>
+                        </div>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 font-medium truncate">{membro.profissao || 'Profissão não informada'}</p>
+                  </div>
+                  <div className="flex flex-col gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
+                    <button onClick={() => openEditModal(membro)} className="text-slate-400 dark:text-slate-500 hover:text-primary-600 dark:hover:text-[#FBBF24] transition-colors p-1 flex-shrink-0" title="Editar">
+                      <Edit2 size={16} />
+                    </button>
+                    {isAdmin && (
+                      <button onClick={() => confirmDeleteMembro(membro.id, membro.nome)} className="text-slate-400 dark:text-slate-500 hover:text-red-500 dark:hover:text-red-400 transition-colors p-1 flex-shrink-0" title="Excluir">
+                        <Trash2 size={16} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 text-xs text-slate-600 dark:text-slate-300 pl-2">
+                  <p className="truncate"><span className="font-medium text-slate-700 dark:text-slate-400">WhatsApp:</span> {membro.whatsapp || '-'}</p>
+                  <p className="truncate"><span className="font-medium text-slate-700 dark:text-slate-400">Email:</span> {membro.email || '-'}</p>
+                  <div className="flex justify-between items-center pt-2 mt-2 border-t border-slate-50 dark:border-slate-700/50">
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">R$ {(Number(membro.contribuicao_sugerida) || 0).toFixed(2)}/mês</span>
+                    <span className={`flex items-center text-[10px] font-bold px-2 py-0.5 rounded-full ${membro.status === 'Ativo' ? 'bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-400' : 'bg-red-50 dark:bg-red-900/30 text-red-700 dark:text-red-400'}`}>
+                      {membro.status === 'Ativo' ? <UserCheck size={12} className="mr-1" /> : <UserX size={12} className="mr-1" />}
+                      {membro.status}
+                    </span>
+                  </div>
+                </div>
+              </motion.div>
+            );
+          })}
+          {filteredMembros.length === 0 && (
+            <motion.div variants={itemVariants} className="col-span-full text-center py-16 bg-white dark:bg-slate-800 rounded-3xl border border-slate-200/60 dark:border-slate-700 p-8 shadow-sm flex flex-col items-center justify-center space-y-4">
+              <div className="w-16 h-16 bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 rounded-full flex items-center justify-center">
+                <Users size={32} />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">Nenhum membro encontrado</h3>
+              <p className="text-sm text-slate-500 dark:text-slate-400 max-w-sm">Comece cadastrando o primeiro membro da sua comunidade religiosa para gerenciar dízimos e fichas.</p>
+              <button
+                onClick={() => {
+                  setEditingId(null);
+                  setFormData({ nome: '', nascimento: '', whatsapp: '', email: '', profissao: '', contribuicao_sugerida: 0, status: 'Ativo', isDependent: false, parentEmail: '' });
+                  setIsModalOpen(true);
+                }}
+                className="bg-accent-500 hover:bg-accent-600 text-white font-bold py-3 px-6 rounded-2xl text-xs tracking-wider uppercase transition-all shadow-md flex items-center gap-2"
+              >
+                <Plus size={16} /> Cadastrar primeiro membro
+              </button>
+            </motion.div>
+          )}
+        </motion.div>
+      )}
+
+      {/* Modal de Cadastro/Edição */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-[100]">
+          <div className="bg-white rounded-t-[2rem] sm:rounded-[2rem] w-full max-w-lg shadow-xl flex flex-col max-h-[90dvh] sm:max-h-[90vh] pb-safe">
+            <div className="p-4 sm:p-6 border-b border-slate-100 flex-shrink-0">
+              <h3 className="text-xl font-bold text-slate-800">
+                {editingId ? 'Editar Membro' : 'Novo Membro'}
+              </h3>
+            </div>
+
+            <div className="p-3 sm:p-4 overflow-y-auto flex-1">
+              <form id="membro-form" onSubmit={handleSubmit} className="space-y-3">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="md:col-span-2">
+                    <label className="block text-xs font-medium text-slate-700 mb-0.5">Nome Completo *</label>
+                    <input type="text" required value={formData.nome || ''} onChange={e => setFormData({ ...formData, nome: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" />
+                  </div>
+
+                  <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div className="md:col-span-2">
+                      <label className="block text-xs font-medium text-slate-700 mb-0.5">Endereço (Rua/Avenida)</label>
+                      <input type="text" value={formData.endereco_rua || ''} onChange={e => setFormData({ ...formData, endereco_rua: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" placeholder="Ex: Rua das Flores" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-0.5">Número</label>
+                      <input type="text" value={formData.endereco_numero || ''} onChange={e => setFormData({ ...formData, endereco_numero: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" placeholder="Ex: 123" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-0.5">Bairro</label>
+                      <input type="text" value={formData.bairro || ''} onChange={e => setFormData({ ...formData, bairro: e.target.value })} className="w-full border border-slate-300 rounded-xl p-2.5 text-sm focus:ring-2 focus:ring-[#D97706] outline-none" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-medium text-slate-700 mb-0.5">Cidade</label>
+                      <input type="text" value={formData.cidade || ''} onChange={e => setFormData({ ...formData, cidade: e.target.value })} className="w-full border border-slate-300 rounded
