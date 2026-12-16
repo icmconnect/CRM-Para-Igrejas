@@ -6,3 +6,12 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Auditoria SaaS: dados locais e scripts de manutenção fora do versionamento
+membros.json
+fix_*.py
+rename_terms.py
+theme_replacer.py
+update_colors.py
+doc_system_master.py
+test_lucide.ts

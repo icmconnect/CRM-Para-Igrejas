@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { getAuth, confirmPasswordReset } from 'firebase/auth';
 
@@ -10,8 +10,9 @@ export default function DefinirSenha() {
   const [searchParams] = useSearchParams();
   
   const isNovo = searchParams.get('novo') === 'true';
+  const oobCode = searchParams.get('oobCode');
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     
     if (isNovo) {

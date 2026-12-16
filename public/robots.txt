@@ -1,3 +1,26 @@
 User-agent: *
 Allow: /
+Disallow: /login
+Disallow: /admin
+Disallow: /app
+Disallow: /api/
+
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
 Sitemap: https://icmconnect.com.br/sitemap.xml

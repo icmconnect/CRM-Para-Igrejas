@@ -18,6 +18,54 @@ const __dirname = path.dirname(__filename);
 
 async function startServer() {
   const app = express();
+  app.disable('x-powered-by');
+  app.set('trust proxy', 1);
+
+  // Security headers (auditoria SaaS 2026-12)
+  app.use((_req, res, next) => {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    res.setHeader('Content-Security-Policy', [
+      "default-src 'self'",
+      "base-uri 'self'",
+      "object-src 'none'",
+      "frame-ancestors 'none'",
+      "form-action 'self' https://checkout.stripe.com",
+      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://js.stripe.com",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' data: https://fonts.gstatic.com",
+      "img-src 'self' data: blob: https://res.cloudinary.com https://www.gstatic.com https://www.google-analytics.com",
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.stripe.com https://www.google-analytics.com https://www.clarity.ms",
+      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://*.firebaseapp.com",
+      "worker-src 'self' blob:",
+      "manifest-src 'self'",
+      'upgrade-insecure-requests',
+    ].join('; '));
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.stripe.com")');
+    next();
+  });
+
+  // Rate-limit simples em memória (por IP) para rotas sensíveis
+  const rateBuckets = new Map<string, { count: number; resetAt: number }>();
+  function rateLimit(max: number, windowMs: number) {
+    return (req: any, res: any, next: any) => {
+      const key = `${req.path}:${req.ip || req.socket?.remoteAddress || 'unknown'}`;
+      const now = Date.now();
+      const bucket = rateBuckets.get(key);
+      if (!bucket || bucket.resetAt <= now) {
+        rateBuckets.set(key, { count: 1, resetAt: now + windowMs });
+        return next();
+      }
+      bucket.count += 1;
+      if (bucket.count > max) {
+        return res.status(429).json({ error: 'Muitas tentativas. Tente novamente mais tarde.' });
+      }
+      return next();
+    };
+  }
+
   const PORT = process.env.NODE_ENV === 'production' ? (Number(process.env.PORT) || 3000) : 3000;
 
   if (!admin.apps.length) {
@@ -43,16 +91,13 @@ async function startServer() {
   }
 
   // CORS Middleware
-  app.use(cors({
-    origin: [
-      'https://icmconnect.com.br',
-      'https://www.icmconnect.com.br',
-      process.env.FRONTEND_URL || 'https://icmconnect.com.br',
-      'http://localhost:5173',
-      'http://localhost:3000'
-    ],
-    credentials: true
-  }));
+  const corsOrigins = [
+    'https://icmconnect.com.br',
+    'https://www.icmconnect.com.br',
+    process.env.FRONTEND_URL || 'https://icmconnect.com.br',
+    ...(process.env.NODE_ENV === 'production' ? [] : ['http://localhost:5173', 'http://localhost:3000']),
+  ];
+  app.use(cors({ origin: corsOrigins, credentials: true }));
 
   async function requireAuth(req: any, res: any, next: any) {
     const authHeader = req.headers.authorization;
@@ -91,8 +136,23 @@ async function startServer() {
 
     console.log('✅ Evento Stripe recebido:', event.type);
 
+    const db = admin.firestore();
+    const eventRef = db.collection('stripe_events').doc(event.id);
     try {
-      const db = admin.firestore();
+      await eventRef.create({
+        type: event.type,
+        status: 'processing',
+        receivedAt: admin.firestore.FieldValue.serverTimestamp(),
+      });
+    } catch (e: any) {
+      if (e?.code === 6 || /already exists/i.test(e?.message || '')) {
+        return res.json({ received: true, duplicate: true });
+      }
+      console.error('Erro ao registrar evento Stripe:', e?.message);
+      return res.status(500).json({ error: 'Webhook handler failed' });
+    }
+
+    try {
 
       switch (event.type) {
         case 'checkout.session.completed': {
@@ -102,7 +162,7 @@ async function startServer() {
           // Filtro: só processar eventos do ICM Connect (que têm planId)
           if (!planId) {
             console.log('⏭️ Evento ignorado (não é do ICM Connect):', session.id);
-            return res.json({ received: true, skipped: true });
+            await eventRef.update({ status: 'skipped' }).catch(() => {}); return res.json({ received: true, skipped: true });
           }
           
           const rawEmail = session.customer_details?.email || session.customer_email;
@@ -115,7 +175,7 @@ async function startServer() {
 
           if (!customerEmail) {
             console.warn('Sem email no checkout, ignorando');
-            return res.json({ received: true, skipped: true });
+            await eventRef.update({ status: 'skipped' }).catch(() => {}); return res.json({ received: true, skipped: true });
           }
 
           let nomeUsuario = session.customer_details?.name || 'Membro';
@@ -233,8 +293,10 @@ async function startServer() {
           console.log('Evento não tratado:', event.type);
       }
 
+      await eventRef.update({ status: 'processed', processedAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
       res.json({ received: true });
     } catch (error: any) {
+      await eventRef.delete().catch(() => {});
       console.error('❌ Erro no webhook:', {
         message: error.message,
         code: error.code,
@@ -242,7 +304,7 @@ async function startServer() {
         eventType: event.type,
         stack: error.stack?.substring(0, 500)
       });
-      res.status(500).json({ error: 'Webhook handler failed', detail: error.message });
+      res.status(500).json({ error: 'Webhook handler failed' });
     }
   });
 
@@ -254,15 +316,25 @@ async function startServer() {
     res.json({ status: 'active', timestamp: new Date().toISOString() });
   });
 
-  app.post('/api/checkout', async (req, res) => {
-    const { priceId, skipAuth } = req.body;
-    console.log('API /api/checkout called with priceId:', priceId, 'skipAuth:', skipAuth);
+  const ALLOWED_PRICE_IDS = new Set([
+    'price_1UNxo3BejuJh61udAwPl81gB',
+    'price_1UNxp1BejuJh61udyjj3Wriy',
+    'price_1UNxpSBejuJh61udOPsj0OrV',
+    'price_1UNxqPBejuJh61udL41oFvVb',
+    'price_1UNxr9BejuJh61ud81kGf812',
+  ]);
+
+  app.post('/api/checkout', rateLimit(10, 10 * 60 * 1000), async (req, res) => {
+    const { priceId } = req.body || {};
+    if (!ALLOWED_PRICE_IDS.has(priceId)) {
+      return res.status(400).json({ error: 'Plano inválido.' });
+    }
 
     try {
       let firebaseUid = null;
       let customerEmail = null;
       const authHeader = req.headers.authorization;
-      if (!skipAuth && authHeader && authHeader.startsWith('Bearer ')) {
+      if (authHeader && authHeader.startsWith('Bearer ')) {
         try {
           const token = authHeader.split('Bearer ')[1];
           const decoded = await admin.auth().verifyIdToken(token);
@@ -273,7 +345,7 @@ async function startServer() {
         }
       }
 
-      const baseUrl = req.headers.origin || process.env.APP_URL || 'https://icmconnect.com.br';
+      const baseUrl = (process.env.APP_URL || 'https://icmconnect.com.br').replace(/\/$/, '');
       
       const sessionConfig: any = {
         payment_method_types: ['card'],
@@ -383,9 +455,10 @@ async function startServer() {
             console.error('Erro ao provisionar Auth user para checkout pendente:', createErr);
           }
         } else {
-          return res.status(404).json({
-            code: 'auth/user-not-found',
-            error: 'Este endereço de e-mail não foi encontrado em nossa base de pastores.'
+          // Resposta genérica: não enumerar usuários
+          return res.json({
+            success: true,
+            message: 'Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.'
           });
         }
       }
@@ -413,20 +486,19 @@ async function startServer() {
     } catch (err: any) {
       console.error('❌ Erro ao processar reset de senha:', err);
       if (err.code === 'auth/user-not-found') {
-        return res.status(404).json({
-          code: 'auth/user-not-found',
-          error: 'Este endereço de e-mail não foi encontrado em nossa base de pastores.'
+        return res.json({
+          success: true,
+          message: 'Se o e-mail estiver cadastrado, você receberá as instruções de recuperação.'
         });
       }
       return res.status(500).json({
-        error: 'Erro ao enviar e-mail de recuperação. Tente novamente mais tarde.',
-        details: err.message
+        error: 'Erro ao enviar e-mail de recuperação. Tente novamente mais tarde.'
       });
     }
   };
 
-  app.post('/api/auth/reset-password', handleResetPasswordEndpoint);
-  app.post('/api/reset-password', handleResetPasswordEndpoint);
+  app.post('/api/auth/reset-password', rateLimit(5, 15 * 60 * 1000), handleResetPasswordEndpoint);
+  app.post('/api/reset-password', rateLimit(5, 15 * 60 * 1000), handleResetPasswordEndpoint);
 
   // Rotas protegidas solicitadas
   app.post('/api/corrigir-redacao', requireAuth, async (_req, res) => {
@@ -440,32 +512,64 @@ async function startServer() {
   // Mount the modular OCR Router protegido com requireAuth
   app.use('/api/gemini/ocr', requireAuth, ocrRouter);
 
-  // SEO: robots.txt and sitemap.xml
-  app.get('/robots.txt', (req, res) => {
+  // SEO/GEO: robots.txt, sitemap.xml e llms.txt (domínio oficial icmconnect.com.br)
+  app.get('/robots.txt', (_req, res) => {
     res.type('text/plain');
     res.send(`User-agent: *
 Allow: /
+Disallow: /login
+Disallow: /admin
+Disallow: /app
+Disallow: /api/
 
-Sitemap: https://portaldafe.com/sitemap.xml`);
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+Sitemap: https://icmconnect.com.br/sitemap.xml`);
   });
 
-  app.get('/sitemap.xml', (req, res) => {
+  app.get('/sitemap.xml', (_req, res) => {
     res.type('application/xml');
     res.send(`<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://portaldafe.com/</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
+    <loc>https://icmconnect.com.br/</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://portaldafe.com/login</loc>
-    <lastmod>${new Date().toISOString().split('T')[0]}</lastmod>
+    <loc>https://icmconnect.com.br/planos</loc>
     <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
+    <priority>0.9</priority>
   </url>
 </urlset>`);
+  });
+
+  app.get('/llms.txt', (_req, res) => {
+    res.type('text/plain');
+    res.send(`# ICM Connect
+> Plataforma de gestão ministerial para igrejas, da Connect ID (Garça/SP, Brasil). Membros, financeiro e dízimos, escalas e comunicação em um só lugar.
+## Páginas
+- https://icmconnect.com.br/ : o que é e para quem
+- https://icmconnect.com.br/planos : planos e como começar
+## Empresa
+- Connect ID — https://connectid.com.br
+`);
   });
 
   // Vite middleware for development
