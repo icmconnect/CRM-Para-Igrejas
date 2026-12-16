@@ -1,8 +1,7 @@
 # ICM Connect
-> Plataforma de gestão eclesiástica para igrejas católicas e evangélicas.
+> Plataforma de gestão ministerial para igrejas, da Connect ID (Garça/SP, Brasil). Membros, financeiro e dízimos, escalas e comunicação em um só lugar.
 ## Páginas
-- / : Landing Page
-- /login : Acesso ao sistema
-- /planos : Planos e preços
-## Contato
-- WhatsApp: (14) 98157-0008
+- https://icmconnect.com.br/ : o que é e para quem
+- https://icmconnect.com.br/planos : planos e como começar
+## Empresa
+- Connect ID — https://connectid.com.br
