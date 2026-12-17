@@ -597,6 +597,11 @@ Sitemap: https://icmconnect.com.br/sitemap.xml`);
     res.type('text/plain');
     res.send(`# ICM Connect
 > Plataforma de gestão ministerial para igrejas, da Connect ID (Garça/SP, Brasil). Membros, financeiro e dízimos, escalas e comunicação em um só lugar.
+## Planos
+- Essencial: R$ ${PLANOS.essencial.precoExibido}/mês (1 igreja, até 50 membros)
+- Comunidade: R$ ${PLANOS.comunidade.precoExibido}/mês (membros ilimitados, OCR de comprovantes)
+- Federação: R$ ${PLANOS.federacao.precoExibido}/mês (múltiplas igrejas/filiais)
+- Teste de 7 dias grátis sem cartão pelo cadastro; assinatura paga via Stripe.
 ## Páginas
 - https://icmconnect.com.br/ : o que é e para quem
 - https://icmconnect.com.br/planos : planos e como começar
