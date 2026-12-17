@@ -1,4 +1,5 @@
 import { Check, Flame, Users, Landmark } from 'lucide-react';
+import { auth } from '../../config/firebase';
 
 interface PlanosCardsProps {
   onSelectPlano: (plano: string) => void;
@@ -160,14 +161,14 @@ export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
                   onClick={async () => {
                     console.log('Botão de compra clicado para:', plano.id);
                     try {
+                      const token = await auth.currentUser?.getIdToken().catch(() => null);
                       const response = await fetch('/api/checkout', {
                         method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ 
-                          priceId: plano.id === 'essencial' ? 'price_1UNxo3BejuJh61udAwPl81gB' : 
-                                   plano.id === 'comunidade' ? 'price_1UNxp1BejuJh61udyjj3Wriy' : 
-                                   'price_1UNxpSBejuJh61udOPsj0OrV' 
-                        }),
+                        headers: {
+                          'Content-Type': 'application/json',
+                          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                        },
+                        body: JSON.stringify({ planoId: plano.id }),
                       });
                       const data = await response.json();
                       console.log('Resposta da API:', data);
@@ -185,7 +186,7 @@ export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
               </div>
 
               <p className="text-[10px] text-center text-slate-400 mt-4 font-medium">
-                Teste por 7 dias grátis, sem compromisso ou cartão
+                Teste de 7 dias grátis sem cartão · Comprar Agora assina e cobra hoje
               </p>
             </div>
           );

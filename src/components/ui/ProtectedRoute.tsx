@@ -29,8 +29,10 @@ export default function ProtectedRoute({ children, nivelMinimo, fallback }: Prot
     );
   }
 
-  // Se o igreja/igreja está suspenso
-  if (igreja?.status === 'suspenso') {
+  // Igreja suspensa ou trial de 7 dias expirado (master nunca bloqueia)
+  const trialExpirado = igreja?.status === 'trial' && !!igreja.trial_ate
+    && new Date(igreja.trial_ate).getTime() < Date.now();
+  if ((igreja?.status === 'suspenso' || trialExpirado) && userRole?.role !== Role.MASTER) {
     return <Navigate to="/suspenso" replace />;
   }
 
