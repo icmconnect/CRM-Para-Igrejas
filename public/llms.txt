@@ -4,7 +4,7 @@
 - Essencial: R$ 49/mês (1 igreja, até 50 membros)
 - Comunidade: R$ 97/mês (membros ilimitados, OCR de comprovantes)
 - Federação: R$ 197/mês (múltiplas igrejas/filiais)
-- Teste de 7 dias grátis sem cartão pelo cadastro; assinatura paga via Stripe.
+- Teste de 7 dias grátis sem cartão pelo cadastro; assinatura paga via Mercado Pago (cartão com trial de 7 dias ou Pix de 30 dias).
 ## Páginas
 - https://icmconnect.com.br/ : o que é e para quem
 - https://icmconnect.com.br/planos : planos e como começar

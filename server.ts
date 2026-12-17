@@ -4,33 +4,59 @@ import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import cors from 'cors';
+import crypto from 'crypto';
 import admin from 'firebase-admin';
 import ocrRouter from './api/gemini/ocr';
-import Stripe from 'stripe';
 import { enviarEmailBoasVindas, enviarEmailResetSenha } from './src/utils/emailService';
 
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder', {
-  apiVersion: '2025-01-27.acacia' as any,
-});
-
-// Fonte única de planos vendidos (nome e preço exibidos nos cards/landing).
-// Os price IDs padrão abaixo são os de TESTE já usados; ao virar para live,
-// defina STRIPE_PRICE_* com os price IDs live (objetos test/live são separados
-// no Stripe) junto com STRIPE_SECRET_KEY e STRIPE_WEBHOOK_SECRET live.
+// Fonte única de planos vendidos. Preços SÓ no servidor: o cliente manda
+// apenas { planoId, method } e nunca valor/price ID.
+// Pagamento: Mercado Pago — cartão = assinatura (preapproval) com trial de
+// 7 dias; Pix = Checkout Pro avulso de 30 dias (renovação = novo checkout).
 const PLANOS = {
-  essencial: { nome: 'Essencial', precoExibido: 49, priceId: process.env.STRIPE_PRICE_ESSENCIAL || 'price_1UNxo3BejuJh61udAwPl81gB' },
-  comunidade: { nome: 'Comunidade', precoExibido: 97, priceId: process.env.STRIPE_PRICE_COMUNIDADE || 'price_1UNxp1BejuJh61udyjj3Wriy' },
-  federacao: { nome: 'Federação', precoExibido: 197, priceId: process.env.STRIPE_PRICE_FEDERACAO || 'price_1UNxpSBejuJh61udOPsj0OrV' },
+  essencial: { nome: 'Essencial', preco: 49 },
+  comunidade: { nome: 'Comunidade', preco: 97 },
+  federacao: { nome: 'Federação', preco: 197 },
 } as const;
 type PlanoId = keyof typeof PLANOS;
-// Nomes por price ID, incluindo planos legados fora de venda (só p/ webhook/e-mail).
-const NOME_POR_PRICE_ID: Record<string, string> = {
-  ...Object.fromEntries(Object.values(PLANOS).map((p) => [p.priceId, p.nome])),
-  price_1UNxqPBejuJh61udL41oFvVb: 'Avançado (legado)',
-  price_1UNxr9BejuJh61ud81kGf812: 'Igreja Completa (legado)',
-};
-const planoNomePorPriceId = (priceId?: string | null) =>
-  (priceId && NOME_POR_PRICE_ID[priceId]) || 'Plano ICM Connect';
+const TRIAL_DIAS = 7;
+const MP_API = 'https://api.mercadopago.com';
+
+function mpConfig() {
+  const token = process.env.MERCADO_PAGO_ACCESS_TOKEN || process.env.MERCADOPAGO_ACCESS_TOKEN;
+  const secret = process.env.MERCADO_PAGO_WEBHOOK_SECRET || process.env.MERCADOPAGO_WEBHOOK_SECRET;
+  const base = (process.env.APP_BASE_URL || process.env.APP_URL || process.env.FRONTEND_URL || 'https://icmconnect.com.br').replace(/\/$/, '');
+  return { token, secret, base };
+}
+
+async function mpFetch(mpPath: string, opts: any = {}) {
+  const { token } = mpConfig();
+  const r = await fetch(MP_API + mpPath, {
+    ...opts,
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(opts.headers || {}) },
+  });
+  const body: any = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error('mercadopago_error'), { status: r.status });
+  return body;
+}
+
+// HMAC do webhook MP: manifest "id:<data.id>;request-id:<x-request-id>;ts:<ts>;"
+// Fail-closed: sem secret ou assinatura inválida = não processa.
+function mpVerifySignature(req: any): boolean {
+  const { secret } = mpConfig();
+  if (!secret) return false;
+  const sig = String(req.headers['x-signature'] || '');
+  const parts: Record<string, string> = Object.fromEntries(
+    sig.split(',').map((p: string) => p.trim().split('=').map((x: string) => x.trim())),
+  );
+  const dataId = req.query?.['data.id'] || req.body?.data?.id;
+  if (!parts.ts || !parts.v1 || !dataId) return false;
+  const manifest = `id:${String(dataId).toLowerCase()};request-id:${req.headers['x-request-id'] || ''};ts:${parts.ts};`;
+  const expected = crypto.createHmac('sha256', secret).update(manifest).digest('hex');
+  const a = Buffer.from(expected);
+  const b = Buffer.from(parts.v1);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,13 +74,13 @@ async function startServer() {
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'none'",
-      "form-action 'self' https://checkout.stripe.com",
-      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms https://js.stripe.com",
+      "form-action 'self' https://www.mercadopago.com.br https://www.mercadopago.com",
+      "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.clarity.ms",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: blob: https://res.cloudinary.com https://www.gstatic.com https://www.google-analytics.com",
-      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://api.stripe.com https://www.google-analytics.com https://www.clarity.ms",
-      "frame-src 'self' https://js.stripe.com https://hooks.stripe.com https://*.firebaseapp.com",
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google-analytics.com https://www.clarity.ms",
+      "frame-src 'self' https://*.firebaseapp.com",
       "worker-src 'self' blob:",
       "manifest-src 'self'",
       'upgrade-insecure-requests',
@@ -62,7 +88,7 @@ async function startServer() {
     res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.stripe.com")');
+    res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(self "https://www.mercadopago.com.br")');
     next();
   });
 
@@ -155,276 +181,187 @@ async function startServer() {
     }
   }
 
-  app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
-    const sig = req.headers['stripe-signature'];
-    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
-
-    if (!sig || !webhookSecret) {
-      console.error('Webhook: assinatura ou secret ausente');
-      return res.status(400).send('Webhook configuration error');
+  // Ativa usuário + igreja só após pagamento/assinatura APROVADO no MP
+  // (valor já conferido contra PLANOS no webhook). Nunca ativar no checkout.
+  async function ativarAssinaturaMp(args: {
+    uid: string; plano: PlanoId; mpId: string; kind: string; email?: string | null;
+  }) {
+    const db = admin.firestore();
+    const isPix = args.kind === 'payment';
+    const agora = Date.now();
+    await db.collection('users').doc(args.uid).set({
+      subscriptionStatus: 'active',
+      paymentProvider: 'mercadopago',
+      planId: args.plano,
+      plano: args.plano,
+      ...(isPix
+        ? { mpPaymentId: args.mpId, subscriptionExpiresAt: new Date(agora + 30 * 24 * 60 * 60 * 1000) }
+        : { mpSubscriptionId: args.mpId, subscriptionId: args.mpId, trialEndsAt: new Date(agora + TRIAL_DIAS * 24 * 60 * 60 * 1000) }),
+      activatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      lastPaymentAt: admin.firestore.FieldValue.serverTimestamp(),
+    }, { merge: true });
+    await ativarIgrejaDoUsuario(args.uid, args.plano);
+    if (args.email) {
+      const snap = await db.collection('users').doc(args.uid).get().catch(() => null);
+      const nome = snap?.data()?.nome || snap?.data()?.name || 'Membro';
+      await enviarEmailBoasVindas(args.email, nome, PLANOS[args.plano].nome, false).catch(() => {});
     }
+  }
 
-    let event;
-    try {
-      event = stripe.webhooks.constructEvent(req.body, sig, webhookSecret);
-    } catch (err: any) {
-      console.error('Webhook signature verification failed:', err.message);
-      return res.status(400).send(`Webhook Error: ${err.message}`);
+  // Webhook Mercado Pago (pagamentos + assinaturas/preapproval).
+  // HMAC fail-closed, dedupe persistente por tipo+id+status (pending ->
+  // approved do mesmo id não é bloqueado), busca o objeto no MP e confere
+  // valor x preço do plano antes de ativar. Nunca confia no corpo.
+  app.post('/api/mercadopago/webhook', express.json({ limit: '1mb' }), async (req: any, res: any) => {
+    if (!req.headers['x-signature']) return res.status(401).json({ error: 'assinatura_ausente' });
+    const { token, secret } = mpConfig();
+    if (!token || !secret) return res.status(503).json({ error: 'webhook_nao_configurado' });
+    if (!mpVerifySignature(req)) return res.status(401).json({ error: 'assinatura_invalida' });
+
+    const type = req.body?.type || req.query?.type;
+    const id = req.body?.data?.id || req.query?.['data.id'];
+    if (!id || !['payment', 'subscription_preapproval', 'subscription_authorized_payment'].includes(type)) {
+      return res.status(200).json({ ok: true, ignored: true });
     }
-
-    console.log('✅ Evento Stripe recebido:', event.type);
 
     const db = admin.firestore();
-    const eventRef = db.collection('stripe_events').doc(event.id);
+    let eventRef: any = null;
     try {
-      await eventRef.create({
-        type: event.type,
-        status: 'processing',
-        receivedAt: admin.firestore.FieldValue.serverTimestamp(),
-      });
+      // subscription_authorized_payment: id é do pagamento autorizado da
+      // assinatura; valor/status vêm dele e a referência, do preapproval.
+      let obj: any;
+      if (type === 'subscription_preapproval') {
+        obj = await mpFetch(`/preapproval/${id}`);
+      } else if (type === 'subscription_authorized_payment') {
+        const authorized = await mpFetch(`/authorized_payments/${id}`);
+        const preapproval = authorized.preapproval_id
+          ? await mpFetch(`/preapproval/${authorized.preapproval_id}`)
+          : {};
+        obj = { ...authorized, external_reference: preapproval.external_reference, payer: { email: preapproval.payer_email } };
+      } else {
+        obj = await mpFetch(`/v1/payments/${id}`);
+      }
+      const status = String(obj.status || 'unknown');
+      eventRef = db.collection('mercadopago_events').doc(`${type}_${id}_${status}`.replace(/[^A-Za-z0-9_-]/g, '_'));
+      try {
+        await eventRef.create({ type, mpId: String(id), status, receivedAt: admin.firestore.FieldValue.serverTimestamp() });
+      } catch (e: any) {
+        if (e?.code === 6 || /already exists/i.test(e?.message || '')) {
+          return res.status(200).json({ ok: true, duplicate: true });
+        }
+        throw e;
+      }
+
+      const [prefix, uid, planoRaw] = String(obj.external_reference || '').split(':');
+      const plano = (planoRaw in PLANOS ? planoRaw : null) as PlanoId | null;
+      const amount = type === 'subscription_preapproval'
+        ? obj.auto_recurring?.transaction_amount
+        : obj.transaction_amount;
+      const approved = type === 'subscription_preapproval'
+        ? status === 'authorized'
+        : type === 'subscription_authorized_payment'
+          ? status === 'processed'
+          : status === 'approved';
+      const valorOk = plano != null && Math.abs(Number(amount) - PLANOS[plano].preco) < 0.01;
+
+      if (prefix !== 'icm' || !uid || !plano || !valorOk) {
+        console.warn('Webhook MP ignorado (referência/valor):', { type, id: String(id), status });
+        await eventRef.update({ result: 'ignored' }).catch(() => {});
+        return res.status(200).json({ ok: true, ignored: true });
+      }
+      if (approved) {
+        await ativarAssinaturaMp({
+          uid, plano, mpId: String(id),
+          kind: type === 'payment' ? 'payment' : 'subscription',
+          email: obj.payer?.email || null,
+        });
+        await eventRef.update({ result: 'activated', plano }).catch(() => {});
+      } else {
+        await eventRef.update({ result: `status_${status}` }).catch(() => {});
+      }
+      return res.status(200).json({ ok: true });
     } catch (e: any) {
-      if (e?.code === 6 || /already exists/i.test(e?.message || '')) {
-        return res.json({ received: true, duplicate: true });
-      }
-      console.error('Erro ao registrar evento Stripe:', e?.message);
-      return res.status(500).json({ error: 'Webhook handler failed' });
-    }
-
-    try {
-
-      switch (event.type) {
-        case 'checkout.session.completed': {
-          const session = event.data.object as any;
-          const planId = session.metadata?.planId;
-          
-          // Filtro: só processar eventos do ICM Connect (que têm planId)
-          if (!planId) {
-            console.log('⏭️ Evento ignorado (não é do ICM Connect):', session.id);
-            await eventRef.update({ status: 'skipped' }).catch(() => {}); return res.json({ received: true, skipped: true });
-          }
-          
-          const rawEmail = session.customer_details?.email || session.customer_email;
-          const customerEmail = rawEmail?.toLowerCase() || null;
-          const subscriptionId = session.subscription || null;
-          const customerId = session.customer || null;
-          const firebaseUid = session.metadata?.firebaseUid || null;
-
-          console.log('Checkout concluído (ICM Connect):', { customerEmail, subscriptionId, customerId, planId, firebaseUid });
-
-          if (!customerEmail) {
-            console.warn('Sem email no checkout, ignorando');
-            await eventRef.update({ status: 'skipped' }).catch(() => {}); return res.json({ received: true, skipped: true });
-          }
-
-          let nomeUsuario = session.customer_details?.name || 'Membro';
-          let needsPasswordSetup = false;
-
-          if (firebaseUid) {
-            const userRef = db.collection('users').doc(firebaseUid);
-            const userSnap = await userRef.get();
-            if (userSnap.exists) {
-              const userData = userSnap.data();
-              nomeUsuario = userData?.nome || userData?.name || nomeUsuario;
-            }
-            await userRef.update({
-              subscriptionStatus: 'active',
-              subscriptionId: subscriptionId || null,
-              stripeCustomerId: customerId || null,
-              planId: planId || 'unknown',
-              trialEndsAt: null,
-              activatedAt: admin.firestore.FieldValue.serverTimestamp(),
-            });
-            console.log('Usuário autenticado ativado por UID:', firebaseUid);
-            if (customerEmail) {
-              await ativarIgrejaDoUsuario(firebaseUid, session.metadata?.planoId);
-              await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNomePorPriceId(planId), false);
-            }
-          } else if (customerEmail) {
-            const snapshot = await db.collection('users').where('email', '==', customerEmail.toLowerCase()).limit(1).get();
-            if (!snapshot.empty) {
-              const userDoc = snapshot.docs[0];
-              const userData = userDoc.data();
-              nomeUsuario = userData.nome || userData.name || nomeUsuario;
-              await userDoc.ref.update({
-                subscriptionStatus: 'active',
-                subscriptionId: subscriptionId || null,
-                stripeCustomerId: customerId || null,
-                planId: planId || 'unknown',
-                trialEndsAt: null,
-                activatedAt: admin.firestore.FieldValue.serverTimestamp(),
-              });
-              console.log('Usuário existente ativado por email:', customerEmail);
-            } else {
-              needsPasswordSetup = true;
-              const newUserRef = db.collection('users').doc();
-              await newUserRef.set({
-                uid: newUserRef.id,
-                email: customerEmail.toLowerCase(),
-                nome: nomeUsuario || 'Membro',
-                role: 'ADMIN_IGREJA',
-                id_igreja: null,
-                subscriptionStatus: 'active',
-                planId: planId || 'unknown',
-                stripeCustomerId: customerId || null,
-                subscriptionId: subscriptionId || null,
-                needsPasswordSetup: true,
-                createdAt: admin.firestore.FieldValue.serverTimestamp(),
-              });
-              console.log('Novo usuário pendente criado via Landing Page:', customerEmail);
-            }
-
-            if (!snapshot.empty) {
-              await ativarIgrejaDoUsuario(snapshot.docs[0].id, session.metadata?.planoId);
-            }
-            await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNomePorPriceId(planId), needsPasswordSetup);
-          }
-          break;
-        }
-
-        case 'invoice.paid': {
-          const invoice = event.data.object as any;
-          const customerEmail = invoice.customer_email || null;
-          console.log('Fatura paga:', invoice.id, customerEmail);
-          if (customerEmail) {
-            const snapshot = await db.collection('users').where('email', '==', customerEmail).limit(1).get();
-            if (!snapshot.empty) {
-              await snapshot.docs[0].ref.update({
-                subscriptionStatus: 'active',
-                lastPaymentAt: admin.firestore.FieldValue.serverTimestamp(),
-              });
-            }
-          }
-          break;
-        }
-
-        case 'customer.subscription.updated': {
-          const sub = event.data.object as any;
-          console.log('Assinatura atualizada:', sub.id, sub.status);
-          break;
-        }
-
-        case 'customer.subscription.deleted': {
-          const sub = event.data.object as any;
-          console.log('Assinatura cancelada:', sub.id);
-          if (sub.id) {
-            const snapshot = await db.collection('users').where('subscriptionId', '==', sub.id).limit(1).get();
-            if (!snapshot.empty) {
-              await snapshot.docs[0].ref.update({
-                subscriptionStatus: 'canceled',
-                canceledAt: admin.firestore.FieldValue.serverTimestamp(),
-              });
-            }
-          }
-          break;
-        }
-
-        case 'invoice.payment_failed': {
-          const invoice = event.data.object as any;
-          console.log('Pagamento falhou:', invoice.id, invoice.customer_email);
-          break;
-        }
-
-        default:
-          console.log('Evento não tratado:', event.type);
-      }
-
-      await eventRef.update({ status: 'processed', processedAt: admin.firestore.FieldValue.serverTimestamp() }).catch(() => {});
-      res.json({ received: true });
-    } catch (error: any) {
-      await eventRef.delete().catch(() => {});
-      console.error('❌ Erro no webhook:', {
-        message: error.message,
-        code: error.code,
-        details: error.details,
-        eventType: event.type,
-        stack: error.stack?.substring(0, 500)
-      });
-      res.status(500).json({ error: 'Webhook handler failed' });
+      if (eventRef) await eventRef.delete().catch(() => {}); // libera retry do MP
+      console.error('Erro no webhook MP:', e?.message);
+      return res.status(502).json({ error: 'webhook_processamento' });
     }
   });
 
   app.use(express.json({ limit: '10mb' }));
   app.use(express.urlencoded({ limit: '10mb', extended: true }));
 
-  // API routes FIRST
   app.get('/api/heartbeat', (req, res) => {
     res.json({ status: 'active', timestamp: new Date().toISOString() });
   });
 
-  app.post('/api/checkout', rateLimit(10, 10 * 60 * 1000), async (req, res) => {
-    const { planoId, priceId: priceIdBody } = req.body || {};
-    const plano: PlanoId | undefined = planoId in PLANOS
-      ? planoId
-      : (Object.keys(PLANOS) as PlanoId[]).find((id) => PLANOS[id].priceId === priceIdBody);
-    if (!plano) {
-      return res.status(400).json({ error: 'Plano inválido.' });
-    }
-    const priceId = PLANOS[plano].priceId;
-
+  // Checkout Mercado Pago — exige login. Cliente manda só { planoId, method }.
+  // method 'pix' = Checkout Pro 30 dias; 'card' (padrão) = assinatura
+  // preapproval com trial de 7 dias. Preço vem só de PLANOS (servidor).
+  async function handleMpCheckout(req: any, res: any) {
+    const { token, base } = mpConfig();
+    if (!token) return res.status(503).json({ error: 'pagamento_indisponivel' });
+    const planoRaw = req.body?.planoId || req.body?.plan;
+    const plano = (planoRaw in PLANOS ? planoRaw : null) as PlanoId | null;
+    if (!plano) return res.status(400).json({ error: 'plano_invalido' });
+    const method = req.body?.method || req.body?.metodo;
+    const email = req.user?.email;
+    const uid = req.user?.uid;
+    if (!uid || !email) return res.status(400).json({ error: 'email_ausente' });
+    const externalReference = `icm:${uid}:${plano}`;
+    const notificationUrl = `${base}/api/mercadopago/webhook`;
     try {
-      let firebaseUid = null;
-      let customerEmail = null;
-      const authHeader = req.headers.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        try {
-          const token = authHeader.split('Bearer ')[1];
-          const decoded = await admin.auth().verifyIdToken(token);
-          firebaseUid = decoded.uid;
-          customerEmail = decoded.email;
-        } catch (e) {
-          console.warn('Could not verify token in checkout:', e);
-        }
-      }
-
-      const baseUrl = (process.env.APP_URL || 'https://icmconnect.com.br').replace(/\/$/, '');
-      
-      const sessionConfig: any = {
-        payment_method_types: ['card'],
-        line_items: [
-          {
-            price: priceId,
-            quantity: 1,
-          },
-        ],
-        mode: 'subscription',
-        success_url: `${baseUrl}/definir-senha?email=${encodeURIComponent(customerEmail || '')}&novo=true`,
-        cancel_url: `${baseUrl}/planos?canceled=true`,
-        metadata: {
-          planId: priceId,
-          planoId: plano,
-          firebaseUid: firebaseUid || '',
-          origem: firebaseUid ? 'platform' : 'landing',
-        },
-        subscription_data: {
-          metadata: {
-            planId: priceId,
-            planoId: plano,
-            firebaseUid: firebaseUid || '',
-          },
-        },
-      };
-
-      if (customerEmail) {
-        sessionConfig.customer_email = customerEmail;
-      }
-
-      const session = await stripe.checkout.sessions.create(sessionConfig);
-
-      let needsPasswordSetup = false;
-      if (!firebaseUid && customerEmail) {
-        const snapshot = await admin.firestore().collection('users').where('email', '==', customerEmail).limit(1).get();
-        if (snapshot.empty) {
-          needsPasswordSetup = true;
-        }
-      }
-
-      console.log('Session created:', session.id, 'needsPasswordSetup:', needsPasswordSetup);
-      res.json({ url: session.url, needsPasswordSetup });
-    } catch (error) {
-      console.error('Stripe error:', error);
-      res.status(500).json({ error: 'Failed to create checkout session' });
+      const out = method === 'pix'
+        ? await mpFetch('/checkout/preferences', {
+            method: 'POST',
+            headers: { 'X-Idempotency-Key': crypto.randomUUID() },
+            body: JSON.stringify({
+              items: [{ id: `icm:${plano}`, title: `ICM Connect ${PLANOS[plano].nome} — 30 dias`, quantity: 1, currency_id: 'BRL', unit_price: PLANOS[plano].preco }],
+              payer: { email },
+              external_reference: externalReference,
+              notification_url: notificationUrl,
+              back_urls: {
+                success: `${base}/planos?pagamento=retorno`,
+                pending: `${base}/planos?pagamento=retorno`,
+                failure: `${base}/planos?pagamento=retorno`,
+              },
+              auto_return: 'approved',
+              payment_methods: {
+                excluded_payment_types: [
+                  { id: 'credit_card' }, { id: 'debit_card' }, { id: 'ticket' },
+                  { id: 'atm' }, { id: 'prepaid_card' },
+                ],
+              },
+            }),
+          })
+        : await mpFetch('/preapproval', {
+            method: 'POST',
+            headers: { 'X-Idempotency-Key': crypto.randomUUID() },
+            body: JSON.stringify({
+              reason: `ICM Connect ${PLANOS[plano].nome}`,
+              external_reference: externalReference,
+              payer_email: email,
+              back_url: `${base}/planos?pagamento=retorno`,
+              notification_url: notificationUrl,
+              auto_recurring: {
+                frequency: 1,
+                frequency_type: 'months',
+                transaction_amount: PLANOS[plano].preco,
+                currency_id: 'BRL',
+                free_trial: { frequency: TRIAL_DIAS, frequency_type: 'days' },
+              },
+              status: 'pending',
+            }),
+          });
+      if (!out.init_point) return res.status(502).json({ error: 'checkout_falhou' });
+      return res.json({ url: out.init_point, init_point: out.init_point });
+    } catch (e: any) {
+      console.error('Erro no checkout MP:', e?.message);
+      return res.status(502).json({ error: 'checkout_falhou' });
     }
-  });
+  }
+  app.post('/api/mercadopago/checkout', rateLimit(10, 10 * 60 * 1000), requireAuth, handleMpCheckout);
+  // Alias legado do front antigo — agora também exige login e vai p/ o MP.
+  app.post('/api/checkout', rateLimit(10, 10 * 60 * 1000), requireAuth, handleMpCheckout);
 
   const handleResetPasswordEndpoint = async (req: express.Request, res: express.Response) => {
     const { email } = req.body;
@@ -598,10 +535,10 @@ Sitemap: https://icmconnect.com.br/sitemap.xml`);
     res.send(`# ICM Connect
 > Plataforma de gestão ministerial para igrejas, da Connect ID (Garça/SP, Brasil). Membros, financeiro e dízimos, escalas e comunicação em um só lugar.
 ## Planos
-- Essencial: R$ ${PLANOS.essencial.precoExibido}/mês (1 igreja, até 50 membros)
-- Comunidade: R$ ${PLANOS.comunidade.precoExibido}/mês (membros ilimitados, OCR de comprovantes)
-- Federação: R$ ${PLANOS.federacao.precoExibido}/mês (múltiplas igrejas/filiais)
-- Teste de 7 dias grátis sem cartão pelo cadastro; assinatura paga via Stripe.
+- Essencial: R$ ${PLANOS.essencial.preco}/mês (1 igreja, até 50 membros)
+- Comunidade: R$ ${PLANOS.comunidade.preco}/mês (membros ilimitados, OCR de comprovantes)
+- Federação: R$ ${PLANOS.federacao.preco}/mês (múltiplas igrejas/filiais)
+- Teste de 7 dias grátis sem cartão pelo cadastro; assinatura paga via Mercado Pago (cartão com trial de 7 dias ou Pix de 30 dias).
 ## Páginas
 - https://icmconnect.com.br/ : o que é e para quem
 - https://icmconnect.com.br/planos : planos e como começar
