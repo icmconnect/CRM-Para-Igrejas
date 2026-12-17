@@ -205,7 +205,11 @@ export default function App() {
 
                   {user ? (
                     <Route path="/" element={<Layout />}>
-                      <Route index element={<Dashboard />} />
+                      <Route index element={
+                        <ProtectedRoute nivelMinimo={Role.TESTADOR}>
+                          <Dashboard />
+                        </ProtectedRoute>
+                      } />
                       <Route path="membros" element={
                         <ProtectedRoute nivelMinimo={Role.TESTADOR}>
                           <Membros />

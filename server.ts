@@ -13,6 +13,25 @@ const stripe = new Stripe(process.env.STRIPE_SECRET_KEY || 'sk_test_placeholder'
   apiVersion: '2025-01-27.acacia' as any,
 });
 
+// Fonte única de planos vendidos (nome e preço exibidos nos cards/landing).
+// Os price IDs padrão abaixo são os de TESTE já usados; ao virar para live,
+// defina STRIPE_PRICE_* com os price IDs live (objetos test/live são separados
+// no Stripe) junto com STRIPE_SECRET_KEY e STRIPE_WEBHOOK_SECRET live.
+const PLANOS = {
+  essencial: { nome: 'Essencial', precoExibido: 49, priceId: process.env.STRIPE_PRICE_ESSENCIAL || 'price_1UNxo3BejuJh61udAwPl81gB' },
+  comunidade: { nome: 'Comunidade', precoExibido: 97, priceId: process.env.STRIPE_PRICE_COMUNIDADE || 'price_1UNxp1BejuJh61udyjj3Wriy' },
+  federacao: { nome: 'Federação', precoExibido: 197, priceId: process.env.STRIPE_PRICE_FEDERACAO || 'price_1UNxpSBejuJh61udOPsj0OrV' },
+} as const;
+type PlanoId = keyof typeof PLANOS;
+// Nomes por price ID, incluindo planos legados fora de venda (só p/ webhook/e-mail).
+const NOME_POR_PRICE_ID: Record<string, string> = {
+  ...Object.fromEntries(Object.values(PLANOS).map((p) => [p.priceId, p.nome])),
+  price_1UNxqPBejuJh61udL41oFvVb: 'Avançado (legado)',
+  price_1UNxr9BejuJh61ud81kGf812: 'Igreja Completa (legado)',
+};
+const planoNomePorPriceId = (priceId?: string | null) =>
+  (priceId && NOME_POR_PRICE_ID[priceId]) || 'Plano ICM Connect';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -117,6 +136,25 @@ async function startServer() {
   }
 
   // JSON and URL-encoded body parsers with limits
+  // Pagamento confirmado tira a igreja do trial/expirado (senão o pagante
+  // continuaria bloqueado pela expiração do teste de 7 dias).
+  async function ativarIgrejaDoUsuario(uid: string, planoId?: string | null) {
+    try {
+      const db = admin.firestore();
+      const userSnap = await db.collection('users').doc(uid).get();
+      const idIgreja = userSnap.data()?.id_igreja;
+      if (idIgreja && idIgreja !== 'master') {
+        await db.collection('igrejas').doc(idIgreja).update({
+          status: 'ativo',
+          ...(planoId && planoId in PLANOS ? { plano: planoId } : {}),
+          ativadoEm: admin.firestore.FieldValue.serverTimestamp(),
+        });
+      }
+    } catch (e: any) {
+      console.error('Erro ao ativar igreja após pagamento:', e?.message);
+    }
+  }
+
   app.post('/api/stripe/webhook', express.raw({ type: 'application/json' }), async (req, res) => {
     const sig = req.headers['stripe-signature'];
     const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -198,10 +236,8 @@ async function startServer() {
             });
             console.log('Usuário autenticado ativado por UID:', firebaseUid);
             if (customerEmail) {
-              const planoNome = planId === 'price_1UNxo3BejuJh61udAwPl81gB' ? 'Essencial'
-                : planId === 'price_1UNxqPBejuJh61udL41oFvVb' ? 'Avançado'
-                : planId === 'price_1UNxr9BejuJh61ud81kGf812' ? 'Igreja Completa' : 'Plano ICM Connect';
-              await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNome, false);
+              await ativarIgrejaDoUsuario(firebaseUid, session.metadata?.planoId);
+              await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNomePorPriceId(planId), false);
             }
           } else if (customerEmail) {
             const snapshot = await db.collection('users').where('email', '==', customerEmail.toLowerCase()).limit(1).get();
@@ -237,11 +273,10 @@ async function startServer() {
               console.log('Novo usuário pendente criado via Landing Page:', customerEmail);
             }
 
-            const planoNome = planId === 'price_1UNxo3BejuJh61udAwPl81gB' ? 'Essencial'
-              : planId === 'price_1UNxqPBejuJh61udL41oFvVb' ? 'Avançado'
-              : planId === 'price_1UNxr9BejuJh61ud81kGf812' ? 'Igreja Completa' : 'Plano ICM Connect';
-
-            await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNome, needsPasswordSetup);
+            if (!snapshot.empty) {
+              await ativarIgrejaDoUsuario(snapshot.docs[0].id, session.metadata?.planoId);
+            }
+            await enviarEmailBoasVindas(customerEmail, nomeUsuario, planoNomePorPriceId(planId), needsPasswordSetup);
           }
           break;
         }
@@ -316,19 +351,15 @@ async function startServer() {
     res.json({ status: 'active', timestamp: new Date().toISOString() });
   });
 
-  const ALLOWED_PRICE_IDS = new Set([
-    'price_1UNxo3BejuJh61udAwPl81gB',
-    'price_1UNxp1BejuJh61udyjj3Wriy',
-    'price_1UNxpSBejuJh61udOPsj0OrV',
-    'price_1UNxqPBejuJh61udL41oFvVb',
-    'price_1UNxr9BejuJh61ud81kGf812',
-  ]);
-
   app.post('/api/checkout', rateLimit(10, 10 * 60 * 1000), async (req, res) => {
-    const { priceId } = req.body || {};
-    if (!ALLOWED_PRICE_IDS.has(priceId)) {
+    const { planoId, priceId: priceIdBody } = req.body || {};
+    const plano: PlanoId | undefined = planoId in PLANOS
+      ? planoId
+      : (Object.keys(PLANOS) as PlanoId[]).find((id) => PLANOS[id].priceId === priceIdBody);
+    if (!plano) {
       return res.status(400).json({ error: 'Plano inválido.' });
     }
+    const priceId = PLANOS[plano].priceId;
 
     try {
       let firebaseUid = null;
@@ -360,12 +391,14 @@ async function startServer() {
         cancel_url: `${baseUrl}/planos?canceled=true`,
         metadata: {
           planId: priceId,
+          planoId: plano,
           firebaseUid: firebaseUid || '',
           origem: firebaseUid ? 'platform' : 'landing',
         },
         subscription_data: {
           metadata: {
             planId: priceId,
+            planoId: plano,
             firebaseUid: firebaseUid || '',
           },
         },
