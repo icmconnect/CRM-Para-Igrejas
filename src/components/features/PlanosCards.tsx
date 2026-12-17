@@ -6,6 +6,28 @@ interface PlanosCardsProps {
 }
 
 export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
+
+  // Checkout Mercado Pago (exige login): 'card' = assinatura com trial de
+  // 7 dias; 'pix' = 30 dias avulso. Preço é só do servidor.
+  const assinar = async (planoId: string, method: 'card' | 'pix') => {
+    if (!auth.currentUser) { window.location.href = '/login'; return; }
+    try {
+      const token = await auth.currentUser.getIdToken();
+      const response = await fetch('/api/mercadopago/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ planoId, method }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (response.status === 401) { window.location.href = '/login'; return; }
+      if (data.url) { window.location.href = data.url; return; }
+      alert('Pagamento indisponível no momento. Tente novamente em instantes.');
+    } catch (error) {
+      console.error('Erro no checkout Mercado Pago:', error);
+      alert('Pagamento indisponível no momento. Tente novamente em instantes.');
+    }
+  };
+
   const planos = [
     {
       id: 'essencial',
@@ -158,35 +180,22 @@ export default function PlanosCards({ onSelectPlano }: PlanosCardsProps) {
                 </button>
 
                 <button
-                  onClick={async () => {
-                    console.log('Botão de compra clicado para:', plano.id);
-                    try {
-                      const token = await auth.currentUser?.getIdToken().catch(() => null);
-                      const response = await fetch('/api/checkout', {
-                        method: 'POST',
-                        headers: {
-                          'Content-Type': 'application/json',
-                          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-                        },
-                        body: JSON.stringify({ planoId: plano.id }),
-                      });
-                      const data = await response.json();
-                      console.log('Resposta da API:', data);
-                      if (data.url) {
-                        window.location.href = data.url;
-                      }
-                    } catch (error) {
-                      console.error('Erro ao chamar API de checkout:', error);
-                    }
-                  }}
+                  onClick={() => assinar(plano.id, 'card')}
                   className="w-full py-3 px-6 rounded-2xl text-xs font-bold tracking-widest uppercase text-center block bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition-all border border-slate-200 dark:border-slate-700"
                 >
-                  Comprar Agora
+                  Assinar no Cartão · 7 Dias Grátis
+                </button>
+
+                <button
+                  onClick={() => assinar(plano.id, 'pix')}
+                  className="w-full py-3 px-6 rounded-2xl text-xs font-bold tracking-widest uppercase text-center block bg-teal-50 hover:bg-teal-100 dark:bg-teal-900/30 dark:hover:bg-teal-900/50 text-teal-800 dark:text-teal-200 transition-all border border-teal-200 dark:border-teal-800"
+                >
+                  Pagar 30 Dias no Pix
                 </button>
               </div>
 
               <p className="text-[10px] text-center text-slate-400 mt-4 font-medium">
-                Teste de 7 dias grátis sem cartão · Comprar Agora assina e cobra hoje
+                7 dias grátis sem cartão no cadastro · cartão com trial de 7 dias · Pix libera 30 dias
               </p>
             </div>
           );
