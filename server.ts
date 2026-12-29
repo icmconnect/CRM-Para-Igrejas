@@ -21,6 +21,14 @@ const PLANOS = {
 type PlanoId = keyof typeof PLANOS;
 const TRIAL_DIAS = 7;
 const MP_API = 'https://api.mercadopago.com';
+// Identidade no checkout/fatura Mercado Pago (auditoria 2026-12-29):
+// Checkout Pro (Pix) aceita items[].picture_url + statement_descriptor
+// (até 13 caracteres). Assinatura (preapproval) NÃO aceita esses campos
+// na API — lá quem identifica o produto é o `reason` ("ICM Connect X");
+// nome/logo gerais da conta são configuração do painel do Mercado Pago.
+// Logo oficial pública (mesma do og:image/logo do index.html).
+const MP_LOGO_URL = 'https://res.cloudinary.com/omdvcma9/image/upload/v1791392161/Landing_Page__Login_transparente.png';
+const MP_STATEMENT_DESCRIPTOR = 'ICM CONNECT';
 
 function mpConfig() {
   const token = process.env.MERCADO_PAGO_ACCESS_TOKEN || process.env.MERCADOPAGO_ACCESS_TOKEN;
@@ -315,7 +323,16 @@ async function startServer() {
             method: 'POST',
             headers: { 'X-Idempotency-Key': crypto.randomUUID() },
             body: JSON.stringify({
-              items: [{ id: `icm:${plano}`, title: `ICM Connect ${PLANOS[plano].nome} — 30 dias`, quantity: 1, currency_id: 'BRL', unit_price: PLANOS[plano].preco }],
+              items: [{
+                id: `icm:${plano}`,
+                title: `ICM Connect ${PLANOS[plano].nome} — 30 dias`,
+                description: `Assinatura ICM Connect plano ${PLANOS[plano].nome} por 30 dias (gestão ministerial para igrejas).`,
+                picture_url: MP_LOGO_URL,
+                quantity: 1,
+                currency_id: 'BRL',
+                unit_price: PLANOS[plano].preco,
+              }],
+              statement_descriptor: MP_STATEMENT_DESCRIPTOR,
               payer: { email },
               external_reference: externalReference,
               notification_url: notificationUrl,
